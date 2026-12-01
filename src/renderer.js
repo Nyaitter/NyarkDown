@@ -1,0 +1,806 @@
+import { escapeHtml, getSafeHttpUrl, getSafeLinkUrl } from './utils.js';
+import { decodeHtmlEntities } from './entities.js';
+import {
+    resolveBracketTagName,
+    isBracketCloseTagFor,
+    resolveStandaloneTagName,
+    ATTACH_ID_MAX_LENGTH,
+    matchAttachElementAt,
+} from './tags.js';
+import {
+    resolveDecorationName,
+    parseDecorationValue,
+    unescapeDecorationEscapes,
+    isEscapedDecorationStart,
+    DECORATION_DIRECTIVE_PATTERN,
+} from './decorations.js';
+import { convertEmoji, replaceCustomEmojis } from './emoji.js';
+import { detectCodeLanguage, normalizeCodeLanguage } from './codeLanguage.js';
+import './tipLayer.js';
+import { validateNyarkDownSource } from './validate.js';
+
+const URL_REGEX =
+    /(https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=;]*))/g;
+const HASHTAG_REGEX = /(?<!&)#([^<>\/@#&\s]+)/g;
+const MENTION_REGEX = /@(\d+|[A-Za-z0-9._~!$()*,-]{1,32})/g;
+
+function resolveConfigText(value, fallback) {
+    const resolved = typeof value === 'function' ? value() : value;
+    return resolved === undefined || resolved === null ? fallback : String(resolved);
+}
+
+const INLINE_CONTENT_LIMITS = {
+    '**': 500,
+    __: 500,
+    '*': 500,
+    '~~': 500,
+    '==': 500,
+    '++': 500,
+    '||': 1000,
+    '^': 200,
+    '~': 200,
+};
+
+function renderInlineMarkdown(
+    source,
+    { renderText, renderLinkLabel, sanitizeUrl, renderSyntax = () => '', renderAttachment = null, spoilerLabel = '' },
+) {
+    const length = source.length;
+
+    const renderPaired = (marker, inner) => {
+        switch (marker) {
+            case '**':
+            case '__':
+                return `${renderSyntax(marker)}<strong>${inner}</strong>${renderSyntax(marker)}`;
+            case '*':
+                return `${renderSyntax(marker)}<em>${inner}</em>${renderSyntax(marker)}`;
+            case '~~':
+                return `${renderSyntax(marker)}<del>${inner}</del>${renderSyntax(marker)}`;
+            case '==':
+                return `${renderSyntax(marker)}<mark class="markdown-mark">${inner}</mark>${renderSyntax(marker)}`;
+            case '++':
+                return `${renderSyntax(marker)}<ins>${inner}</ins>${renderSyntax(marker)}`;
+            case '||':
+                return `${renderSyntax(marker)}<span class="markdown-spoiler" role="button" tabindex="0" aria-expanded="false" aria-label="${spoilerLabel}"><span class="markdown-spoiler-content" aria-hidden="true">${inner}</span></span>${renderSyntax(marker)}`;
+            case '^':
+                return `${renderSyntax(marker)}<sup>${inner}</sup>${renderSyntax(marker)}`;
+            case '~':
+                return `${renderSyntax(marker)}<sub>${inner}</sub>${renderSyntax(marker)}`;
+            default:
+                return inner;
+        }
+    };
+
+    // stopMarker までを読み、対応する閉じ記号があれば closed で返す。
+    // 対にならなかった開始記号は文字として残し、中身は呼び出し側で読み直す。
+    const parseSequence = (start, stopMarker, limit) => {
+        let output = '';
+        let textStart = start;
+        let index = start;
+        const flushText = (end) => {
+            if (end > textStart) output += renderText(source.slice(textStart, end));
+        };
+        while (index < length) {
+            if (stopMarker && source.startsWith(stopMarker, index)) {
+                flushText(index);
+                return { output, next: index + stopMarker.length, closed: true };
+            }
+            if (index > limit) break;
+            if (stopMarker && source[index] === '\n') break;
+            const char = source[index];
+            const pair = source.slice(index, index + 2);
+            if (char === '`') {
+                const closeIndex = source.indexOf('`', index + 1);
+                const content = closeIndex === -1 ? '' : source.slice(index + 1, closeIndex);
+                if (closeIndex === -1 || content.length < 1 || content.length > 500 || content.includes('\n')) {
+                    index += 1;
+                    continue;
+                }
+                flushText(index);
+                output += `${renderSyntax('`')}<code>${escapeHtml(content)}</code>${renderSyntax('`')}`;
+                index = closeIndex + 1;
+                textStart = index;
+                continue;
+            }
+            if (pair === '[[') {
+                const closeIndex = source.indexOf(']]', index + 2);
+                const content = closeIndex === -1 ? '' : source.slice(index + 2, closeIndex);
+                if (closeIndex === -1 || content.length < 1 || content.length > 100 || content.includes(']') || content.includes('\n')) {
+                    index += 2;
+                    continue;
+                }
+                flushText(index);
+                output += `${renderSyntax('[[')}<kbd class="markdown-kbd">${escapeHtml(content)}</kbd>${renderSyntax(']]')}`;
+                index = closeIndex + 2;
+                textStart = index;
+                continue;
+            }
+            if (char === '[') {
+                const rest = source.slice(index);
+                const linkMatch = /^\[([^\]\r\n]{1,200})\]\((https?:\/\/[^\s<>"']{1,2048})\)/.exec(rest);
+                if (linkMatch) {
+                    flushText(index);
+                    const safeUrl = sanitizeUrl(linkMatch[2]);
+                    output += safeUrl
+                        ? `${renderSyntax('[')}<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${renderLinkLabel(linkMatch[1])}</a>${renderSyntax('](')}${renderSyntax(linkMatch[2])}${renderSyntax(')')}`
+                        : renderText(linkMatch[0]);
+                    index += linkMatch[0].length;
+                    textStart = index;
+                    continue;
+                }
+                const attachMatch = matchAttachElementAt(rest);
+                if (attachMatch && resolveStandaloneTagName(attachMatch[1]) === 'attach') {
+                    flushText(index);
+                    const rendered = renderAttachment
+                        ? renderAttachment(attachMatch[2], attachMatch[0])
+                        : null;
+                    output += rendered ?? renderSyntax(attachMatch[0]);
+                    index += attachMatch[0].length;
+                    textStart = index;
+                    continue;
+                }
+                const rubyMatch = /^\[([a-z]{1,6})=([^\]\r\n]{1,100})\]([^\[\r\n]{1,200})\[\/([a-z]{0,6})\]/i.exec(rest);
+                if (
+                    rubyMatch
+                    && resolveBracketTagName(rubyMatch[1]) === 'ruby'
+                    && isBracketCloseTagFor(rubyMatch[4], 'ruby')
+                ) {
+                    flushText(index);
+                    const rubyText = escapeHtml(rubyMatch[2]);
+                    const baseText = renderText(rubyMatch[3]);
+                    output += `${renderSyntax(`[${rubyMatch[1]}=${rubyMatch[2]}]`)}<ruby class="markdown-ruby">${baseText}<rp contenteditable="false">(</rp><rt class="markdown-rt" contenteditable="false">${rubyText}</rt><rp contenteditable="false">)</rp></ruby>${renderSyntax(`[/${rubyMatch[4]}]`)}`;
+                    index += rubyMatch[0].length;
+                    textStart = index;
+                    continue;
+                }
+                const tipOpen = /^\[([a-z]{1,6})=([^\]\r\n]{1,100})\]/.exec(rest);
+                if (tipOpen && resolveBracketTagName(tipOpen[1]) === 'tip') {
+                    const innerStart = index + tipOpen[0].length;
+                    const closePattern = /\[\/([a-z]{0,6})\]/g;
+                    closePattern.lastIndex = innerStart;
+                    let tipClose = null;
+                    let candidate;
+                    while ((candidate = closePattern.exec(source)) !== null) {
+                        if (candidate.index - innerStart > 1000) break;
+                        if (isBracketCloseTagFor(candidate[1], 'tip')) {
+                            tipClose = candidate;
+                            break;
+                        }
+                    }
+                    const innerSource = tipClose ? source.slice(innerStart, tipClose.index) : '';
+                    let hasNestedTip = false;
+                    if (innerSource) {
+                        for (const openMatch of innerSource.matchAll(/\[([a-z]{1,6})=[^\]\r\n]{1,100}\]/g)) {
+                            if (resolveBracketTagName(openMatch[1]) === 'tip') {
+                                hasNestedTip = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (
+                        tipClose
+                        && innerSource.length >= 1
+                        && !innerSource.includes('\n')
+                        && !hasNestedTip
+                    ) {
+                        // 前のテキストを先に描く。装飾の状態は描画順に依存する。
+                        flushText(index);
+                        textStart = index;
+                        const inner = parseSequence(innerStart, null, tipClose.index - 1);
+                        if (inner.next === tipClose.index) {
+                            output += `${renderSyntax(`[${tipOpen[1]}=${tipOpen[2]}]`)}<span class="markdown-tip" tabindex="0">${inner.output}<span class="markdown-tip-bubble" contenteditable="false">${escapeHtml(tipOpen[2])}</span></span>${renderSyntax(`[/${tipClose[1]}]`)}`;
+                            index = tipClose.index + tipClose[0].length;
+                            textStart = index;
+                            continue;
+                        }
+                    }
+                }
+                index += 1;
+                continue;
+            }
+            const marker = ['**', '__', '~~', '==', '++', '||', '*', '^', '~'].find(
+                (candidate) => source.startsWith(candidate, index),
+            );
+            if (!marker) {
+                index += 1;
+                continue;
+            }
+            // マーカーより前のテキストを先に描く。装飾の状態はテキストの
+            // 描画順に依存するため、中身を先に描くと前後の装飾がずれる。
+            flushText(index);
+            textStart = index;
+            const inner = parseSequence(
+                index + marker.length,
+                marker,
+                Math.min(limit, index + marker.length + INLINE_CONTENT_LIMITS[marker]),
+            );
+            if (!inner.closed || inner.next - marker.length <= index + marker.length) {
+                index += marker.length;
+                continue;
+            }
+            output += renderPaired(marker, inner.output);
+            index = inner.next;
+            textStart = index;
+        }
+        flushText(index);
+        return { output, next: index, closed: false };
+    };
+
+    return parseSequence(0, null, length).output;
+}
+
+function parseTableAlignments(delimiterLine) {
+    const cells = delimiterLine.trim().replace(/^\||\|$/g, '').split('|');
+    return cells.map((cell) => {
+        const trimmed = cell.trim();
+        const left = trimmed.startsWith(':');
+        const right = trimmed.endsWith(':');
+        if (left && right) return 'center';
+        if (right) return 'right';
+        if (left) return 'left';
+        return '';
+    });
+}
+
+function isTableDelimiter(line) {
+    if (!line.includes('|')) return false;
+    const cells = line.trim().replace(/^\||\|$/g, '').split('|');
+    if (cells.length === 0) return false;
+    return cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
+}
+
+function splitTableCells(line) {
+    return line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+}
+
+// 段落をアタッチメント要素の位置で分割する。コード内とエスケープされた要素は対象にしない。
+function splitParagraphAtAttachments(text) {
+    const parts = [];
+    let index = 0;
+    let textStart = 0;
+    while (index < text.length) {
+        const char = text[index];
+        if (char === '`') {
+            const close = text.indexOf('`', index + 1);
+            index = close === -1 ? index + 1 : close + 1;
+            continue;
+        }
+        if (char === '\\') {
+            index += 2;
+            continue;
+        }
+        if (char === '[') {
+            const match = matchAttachElementAt(text.slice(index));
+            if (match && resolveStandaloneTagName(match[1]) === 'attach') {
+                if (index > textStart) parts.push({ type: 'text', value: text.slice(textStart, index) });
+                parts.push({ type: 'attach', value: match[0] });
+                index += match[0].length;
+                textStart = index;
+                continue;
+            }
+        }
+        index += 1;
+    }
+    if (parts.length === 0) return null;
+    if (textStart < text.length) parts.push({ type: 'text', value: text.slice(textStart) });
+    return parts;
+}
+
+/**
+ * 生HTMLを一切許可しない、投稿・DM用の限定Markdown。
+ * 許可記法:
+ * - インライン: ***太字斜体*** / **太字** / __太字__ / *斜体* / ~~取り消し線~~ / ==ハイライト== / ++下線++ / `コード` / ||ネタバレ|| / ^上付き^ / ~下付き~ / [[キー]]
+ * - リンク: [ラベル](https://example.com)
+ * - ブロック: # 〜 ###### 見出し、> 引用、- 箇条書き、1. 番号付きリスト、--- 水平線、| 表 | テーブル、```コードブロック```
+ *
+ * HTML、外部埋め込み、任意スクリプト属性はすべて無害化する。
+ */
+function renderLimitedMarkdown(
+    input,
+    {
+        renderText = escapeHtml,
+        renderLinkLabel = escapeHtml,
+        sanitizeUrl = getSafeLinkUrl,
+        renderSyntax = () => '',
+        allowHeadings = true,
+        allowBlockquotes = true,
+        codeBlockChrome = true,
+        editorSyntax = false,
+        renderAttachment = null,
+        spoilerLabel = 'ネタバレを表示',
+        copyLabel = 'コピー',
+        copyIcon = '',
+    } = {},
+) {
+    const original = typeof input === 'string' ? input : '';
+    let prefix = '\uE000';
+    while (original.includes(prefix)) prefix += '\uE000';
+    const escaped = [];
+    const source = original.replace(/^```[^`\r\n]*\r?\n[\s\S]*?^```\s*$|`[^`\r\n]{1,500}`|\\(\*\*|__|~~|\|\||==|\+\+)|\\([\\`*_[\]{}()#+\-.!~^=|>\/])/gm, (match, pair, character) => {
+        if (pair === undefined && character === undefined) return match;
+        const token = `${prefix}${escaped.length}\uE001`;
+        escaped.push(pair ?? character);
+        return token;
+    });
+    const inlineOptions = {
+        renderText,
+        renderLinkLabel,
+        sanitizeUrl,
+        renderSyntax,
+        renderAttachment,
+        spoilerLabel,
+    };
+    const renderInline = (value) => renderInlineMarkdown(value, inlineOptions);
+    const lines = source.replace(/\r\n?/g, '\n').split('\n');
+    const output = [];
+    const paragraphLines = [];
+
+    const flushParagraph = () => {
+        if (paragraphLines.length === 0) return;
+        const text = paragraphLines.join('\n');
+        paragraphLines.length = 0;
+        // アタッチメントは本文と同じ行に置かず、段落から独立した行として出す。
+        const parts = renderAttachment && !editorSyntax ? splitParagraphAtAttachments(text) : null;
+        if (!parts) {
+            output.push(`<p>${renderInline(text)}</p>`);
+            return;
+        }
+        for (const part of parts) {
+            if (part.type === 'attach') {
+                output.push(renderInline(part.value));
+                continue;
+            }
+            const trimmed = part.value.replace(/^\n+|\n+$/g, '');
+            if (trimmed.trim() === '') continue;
+            output.push(`<p>${renderInline(trimmed)}</p>`);
+        }
+    };
+
+    for (let index = 0; index < lines.length;) {
+        const line = lines[index];
+
+        // 1. コードブロック
+        if (/^```[^`\r\n]*$/.test(line)) {
+            let endIndex = index + 1;
+            while (endIndex < lines.length && !/^```\s*$/.test(lines[endIndex])) {
+                endIndex += 1;
+            }
+            if (endIndex < lines.length) {
+                flushParagraph();
+                const codeText = lines.slice(index + 1, endIndex).join('\n');
+                const code = escapeHtml(codeText);
+                const openingFence = renderSyntax(line.trimEnd());
+                const closingFence = renderSyntax('```');
+                if (!codeBlockChrome) {
+                    output.push(
+                        `<pre><code>${openingFence ? `${openingFence}\n` : ''}${code}${closingFence ? `\n${closingFence}` : ''}</code></pre>`,
+                    );
+                    index = endIndex + 1;
+                    continue;
+                }
+                const fenceInfo = line.slice(3).trim();
+                const language = fenceInfo
+                    ? normalizeCodeLanguage(fenceInfo)
+                    : detectCodeLanguage(codeText);
+                output.push(
+                    `<div class="markdown-code-block"><div class="markdown-code-header" contenteditable="false"><span class="markdown-code-language">${escapeHtml(language.name)}</span><button type="button" class="markdown-code-copy" aria-label="${escapeHtml(copyLabel)}" title="${escapeHtml(copyLabel)}">${copyIcon}</button></div><pre><code>${code}</code></pre></div>`,
+                );
+                index = endIndex + 1;
+                continue;
+            }
+        }
+
+        // 2. 水平線 (---, ***, ___)
+        if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+            flushParagraph();
+            const syntax = renderSyntax(line);
+            output.push(syntax ? `<p class="markdown-editor-rule">${syntax}</p>` : '<hr class="markdown-hr">');
+            index += 1;
+            continue;
+        }
+
+        // 3. テーブル
+        if (line.includes('|') && index + 1 < lines.length && isTableDelimiter(lines[index + 1])) {
+            flushParagraph();
+            const headerCells = splitTableCells(line);
+            const alignments = parseTableAlignments(lines[index + 1]);
+            index += 2;
+
+            const bodyRows = [];
+            while (index < lines.length && lines[index].includes('|') && lines[index].trim() !== '') {
+                bodyRows.push(splitTableCells(lines[index]));
+                index += 1;
+            }
+
+            const thead = `<thead><tr>${headerCells.map((cell, i) => {
+                const align = alignments[i] ? ` style="text-align:${alignments[i]}"` : '';
+                return `<th${align}>${renderInline(cell)}</th>`;
+            }).join('')}</tr></thead>`;
+
+            const tbody = `<tbody>${bodyRows.map((row) => {
+                const cells = editorSyntax ? row : headerCells.map((_, i) => row[i] || '');
+                return `<tr>${cells.map((cell, i) => {
+                    const align = alignments[i] ? ` style="text-align:${alignments[i]}"` : '';
+                    return `<td${align}>${renderInline(cell)}</td>`;
+                }).join('')}</tr>`;
+            }).join('')}</tbody>`;
+
+            output.push(`<div class="markdown-table-wrapper"><table class="markdown-table">${thead}${tbody}</table></div>`);
+            continue;
+        }
+
+        // 4. 見出し (# 〜 ######)
+        const headingMatch = /^(#{1,6})\s+([^\s].*)$/.exec(line);
+        if (!allowHeadings && headingMatch) {
+            flushParagraph();
+            output.push(
+                `<p>${renderSyntax(headingMatch[1])} ${renderInline(headingMatch[2])}</p>`,
+            );
+            index += 1;
+            continue;
+        }
+        if (allowHeadings && headingMatch) {
+            flushParagraph();
+            const level = headingMatch[1].length;
+            const marker = renderSyntax(headingMatch[1]);
+            output.push(
+                `<h${level}>${marker ? `${marker} ` : ''}${renderInline(headingMatch[2])}</h${level}>`,
+            );
+            index += 1;
+            continue;
+        }
+
+        // 5. 引用
+        const quoteMatch = /^> (.*)$/.exec(line);
+        if (!allowBlockquotes && quoteMatch) {
+            flushParagraph();
+            output.push(
+                `<p>${renderSyntax('>')} ${renderInline(quoteMatch[1])}</p>`,
+            );
+            index += 1;
+            continue;
+        }
+        if (allowBlockquotes && quoteMatch) {
+            flushParagraph();
+            const quoteLines = [];
+            while (index < lines.length && /^> /.test(lines[index])) {
+                quoteLines.push(lines[index].replace(/^> /, ''));
+                index += 1;
+            }
+            const marker = renderSyntax('>');
+            output.push(
+                `<blockquote>${marker
+                    ? quoteLines.map((quoteLine) => `${marker} ${renderInline(quoteLine)}`).join('<br>')
+                    : renderInline(quoteLines.join('\n'))}</blockquote>`,
+            );
+            continue;
+        }
+
+        // 6. 箇条書きリスト (タスクリスト - [ ] / - [x] 対応)
+        const unorderedMatch = /^[-*+]\s+(.+)$/.exec(line);
+        if (unorderedMatch) {
+            flushParagraph();
+            const items = [];
+            while (index < lines.length) {
+                const itemMatch = /^[-*+]\s+(.+)$/.exec(lines[index]);
+                if (!itemMatch) break;
+                const marker = lines[index].match(/^[-*+]\s+/)?.[0] || '';
+                const itemText = itemMatch[1];
+                const taskMatch = /^\[([ xX])\]\s*(.*)$/.exec(itemText);
+                if (taskMatch) {
+                    const isChecked = taskMatch[1].toLowerCase() === 'x';
+                    items.push(
+                        `<li class="markdown-task-item"><input type="checkbox" class="markdown-task-checkbox" ${isChecked ? 'checked' : ''} disabled aria-disabled="true"> ${renderInline(taskMatch[2])}</li>`,
+                    );
+                } else {
+                    items.push(
+                        `<li>${renderSyntax(marker)}${renderInline(itemText)}</li>`,
+                    );
+                }
+                index += 1;
+            }
+            output.push(`<ul>${items.join('')}</ul>`);
+            continue;
+        }
+
+        // 7. 番号付きリスト
+        const orderedMatch = /^\d{1,3}[.)]\s+(.+)$/.exec(line);
+        if (orderedMatch) {
+            flushParagraph();
+            const items = [];
+            while (index < lines.length) {
+                const itemMatch = /^\d{1,3}[.)]\s+(.+)$/.exec(lines[index]);
+                if (!itemMatch) break;
+                const marker =
+                    lines[index].match(/^\d{1,3}[.)]\s+/)?.[0] || '';
+                items.push(
+                    `<li>${renderSyntax(marker)}${renderInline(itemMatch[1])}</li>`,
+                );
+                index += 1;
+            }
+            output.push(`<ol>${items.join('')}</ol>`);
+            continue;
+        }
+
+        // 8. 空行 (エディタでは空白だけの行も入力内容として保持する)
+        if (line.trim() === '' && (!editorSyntax || line === '')) {
+            flushParagraph();
+            output.push('<p class="markdown-empty-line"><br></p>');
+            index += 1;
+            continue;
+        }
+
+        paragraphLines.push(line);
+        index += 1;
+    }
+
+    flushParagraph();
+    let result = output.join('');
+    escaped.forEach((character, index) => {
+        result = result.replaceAll(`${prefix}${index}\uE001`, `${renderSyntax('\\')}${escapeHtml(character)}`);
+    });
+    return result;
+}
+
+/**
+ * NyarkDownの変換器を作る。
+ *
+ * config で渡す依存:
+ * - resolveUserById(id, userCache): メンション解決用のユーザー取得
+ * - resolveUserByHandleId(handleId, userCache): HandleIDからのユーザー取得
+ * - getEmojiSetting(): 絵文字設定の取得
+ * - getCustomEmojiSet(): カスタム絵文字IDの集合の取得
+ * - customEmojiBaseUrl: カスタム絵文字の画像URLの基底
+ * - spoilerLabel / copyLabel: 表示文言。関数を渡すと描画のたびに取得する
+ * - copyIcon: コードブロックのコピーボタンのアイコン
+ */
+export function createNyarkDownRenderer(config = {}) {
+    const resolveUserById = typeof config.resolveUserById === 'function' ? config.resolveUserById : null;
+    const resolveUserByHandleId = typeof config.resolveUserByHandleId === 'function' ? config.resolveUserByHandleId : null;
+    const getCustomEmojiSet = typeof config.getCustomEmojiSet === 'function' ? config.getCustomEmojiSet : null;
+    const customEmojiBaseUrl = typeof config.customEmojiBaseUrl === 'string' ? config.customEmojiBaseUrl : '';
+
+    const getEmoji = (str) => {
+        const setting = (typeof config.getEmojiSetting === 'function' ? config.getEmojiSetting() : null) || 'twemoji';
+        return convertEmoji(str, setting);
+    };
+
+    /**
+     * NyarkDown本文を安全なHTMLへ変換します。
+     *
+     * @param {string} text 変換対象の本文
+     * @param {object} options 表示場所ごとの機能設定。userCacheにはメンション表示名の解決に使用するMapを渡せます
+     * @returns {string} サニタイズ済みHTML
+     */
+    const renderNyarkDown = (
+        text,
+        {
+            allowMarkdown = false,
+            editorSyntax = false,
+            allowContentDecorations = false,
+            codeBlockChrome = true,
+            renderAttachment = null,
+            allowAnimations = false,
+            userCache = new Map(),
+        } = {},
+    ) => {
+        // アニメーションは次段階で実装する。この段階では受け取るだけで無効。
+        void allowAnimations;
+        const renderSyntax = (syntax) =>
+            editorSyntax
+                ? `<span class="markdown-syntax">${escapeHtml(syntax)}</span>`
+                : '';
+
+        const replaceCustomEmoji = (value) => replaceCustomEmojis(value, {
+            customEmojiSet: getCustomEmojiSet ? getCustomEmojiSet() : null,
+            baseUrl: customEmojiBaseUrl,
+            editorSyntax,
+        });
+
+        const decorationDefaults = {
+            color: null,
+            size: 1,
+            rotate: 0,
+            x: 0,
+            y: 0,
+        };
+        const decoration = { ...decorationDefaults };
+
+        const renderPlainText = (standardText) => {
+            const urls = [];
+            let processed = unescapeDecorationEscapes(standardText).replace(
+                URL_REGEX,
+                (url) => {
+                    const placeholder = `%%URL_${urls.length}%%`;
+                    urls.push(url);
+                    return placeholder;
+                },
+            );
+            processed = escapeHtml(processed);
+            processed = replaceCustomEmoji(processed);
+            processed = getEmoji(processed);
+
+            processed = processed.replace(HASHTAG_REGEX, (_, tagName) => {
+                if (/^\d+$/.test(tagName)) {
+                    const numericId = parseInt(tagName, 10);
+                    const user = resolveUserById ? resolveUserById(numericId, userCache) : null;
+                    if (user) {
+                        const userName = user.name || `user${numericId}`;
+                        return `<a href="#profile/${numericId}" class="hashtag-mention">#${getEmoji(escapeHtml(userName))}</a>`;
+                    }
+                }
+                return `<a href="#search/${encodeURIComponent(tagName)}">#${getEmoji(tagName)}</a>`;
+            });
+            processed = processed.replace(MENTION_REGEX, (match, token) => {
+                if (/^\d+$/.test(token)) {
+                    const numericId = parseInt(token, 10);
+                    const user = resolveUserById ? resolveUserById(numericId, userCache) : null;
+                    if (user) {
+                        const userName = user.name || `user${numericId}`;
+                        return `<a href="#profile/${numericId}">@${getEmoji(escapeHtml(userName))}</a>`;
+                    }
+                    return match;
+                }
+                const handleUser = resolveUserByHandleId ? resolveUserByHandleId(token, userCache) : null;
+                if (handleUser) {
+                    const userName = handleUser.name || `user${handleUser.id}`;
+                    return `<a href="#profile/${Number(handleUser.id)}">@${getEmoji(escapeHtml(userName))}</a>`;
+                }
+                return match;
+            });
+
+            processed = processed.replace(
+                /\[([a-z]{1,6})=([^\]\r\n]{1,100})\]([^\[\r\n]{1,200})\[\/([a-z]{0,6})\]/gi,
+                (match, openName, rt, base, closeName) => (resolveBracketTagName(openName) === 'ruby' && isBracketCloseTagFor(closeName, 'ruby')
+                    ? `<ruby class="nyarkdown-ruby">${base}<rp contenteditable="false">(</rp><rt class="nyarkdown-rt" contenteditable="false">${rt}</rt><rp contenteditable="false">)</rp></ruby>`
+                    : match),
+            );
+
+            processed = processed.replace(
+                /\[([a-z]{1,6})=([^\]\r\n]{1,100})\]([^\[\r\n]{1,200})\[\/([a-z]{0,6})\]/gi,
+                (match, openName, tipText, base, closeName) => (resolveBracketTagName(openName) === 'tip' && isBracketCloseTagFor(closeName, 'tip')
+                    ? `<span class="nyarkdown-tip" tabindex="0">${base}<span class="nyarkdown-tip-bubble">${tipText}</span></span>`
+                    : match),
+            );
+
+            urls.forEach((url, index) => {
+                const placeholder = `%%URL_${index}%%`;
+                const safeUrl = getSafeHttpUrl(url);
+                const displayUrl = decodeHtmlEntities(url);
+                const link = safeUrl
+                    ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(displayUrl)}</a>`
+                    : escapeHtml(displayUrl);
+                processed = processed.replace(placeholder, link);
+            });
+            return processed.replace(/\n/g, '<br>');
+        };
+
+        const getDecorationStyle = () => {
+            const styles = [];
+            if (decoration.color) styles.push(`color:${decoration.color}`);
+            if (decoration.size !== 1) styles.push(`font-size:${decoration.size}em`);
+            if (decoration.rotate || decoration.x || decoration.y) {
+                styles.push('display:inline-block');
+                styles.push(
+                    `transform:translate(${decoration.x}em,${-decoration.y}em) rotate(${decoration.rotate}deg)`,
+                );
+                styles.push('transform-origin:center');
+            }
+            return styles.join(';');
+        };
+
+        const isValidDecorationDirective = (match) => {
+            const isReset = match[0].startsWith('[/');
+            if (isReset) {
+                const resetName = match[1] ? resolveDecorationName(match[1]) : 'all';
+                return Boolean(resetName);
+            }
+            const name = match[2] ? resolveDecorationName(match[2]) : null;
+            return Boolean(name && parseDecorationValue(name, match[3]) !== null);
+        };
+
+        const renderDecorationSyntax = (standardText) => {
+            let output = '';
+            let previousIndex = 0;
+            let match;
+            DECORATION_DIRECTIVE_PATTERN.lastIndex = 0;
+            while ((match = DECORATION_DIRECTIVE_PATTERN.exec(standardText)) !== null) {
+                if (isEscapedDecorationStart(standardText, match.index)) continue;
+                output += renderPlainText(standardText.slice(previousIndex, match.index));
+                output += isValidDecorationDirective(match)
+                    ? renderSyntax(match[0])
+                    : renderPlainText(match[0]);
+                previousIndex = DECORATION_DIRECTIVE_PATTERN.lastIndex;
+            }
+            return output + renderPlainText(standardText.slice(previousIndex));
+        };
+
+        const renderDecoratedText = (standardText) => {
+            if (!allowContentDecorations) {
+                return editorSyntax
+                    ? renderDecorationSyntax(standardText)
+                    : renderPlainText(standardText);
+            }
+            DECORATION_DIRECTIVE_PATTERN.lastIndex = 0;
+            let output = '';
+            let previousIndex = 0;
+            let directiveCount = 0;
+            let match;
+
+            const renderSegment = (segment) => {
+                if (!segment) return '';
+                const rendered = renderPlainText(segment);
+                const style = getDecorationStyle();
+                return style
+                    ? `<span class="nyarkdown-decoration" style="${escapeHtml(style)}">${rendered}</span>`
+                    : rendered;
+            };
+
+            while ((match = DECORATION_DIRECTIVE_PATTERN.exec(standardText)) !== null) {
+                if (isEscapedDecorationStart(standardText, match.index)) continue;
+                output += renderSegment(standardText.slice(previousIndex, match.index));
+                const isReset = match[0].startsWith('[/');
+                const resetName = isReset ? (match[1] ? resolveDecorationName(match[1]) : 'all') : null;
+                if (isReset && resetName) {
+                    if (resetName === 'all') {
+                        Object.assign(decoration, decorationDefaults);
+                    } else {
+                        decoration[resetName] = decorationDefaults[resetName];
+                    }
+                    output += renderSyntax(match[0]);
+                    previousIndex = DECORATION_DIRECTIVE_PATTERN.lastIndex;
+                    continue;
+                }
+
+                const name = match[2] ? resolveDecorationName(match[2]) : null;
+                const parsedValue = name ? parseDecorationValue(name, match[3]) : null;
+                if (name && parsedValue !== null && directiveCount < 24) {
+                    directiveCount += 1;
+                    decoration[name] = parsedValue;
+                    output += renderSyntax(match[0]);
+                    previousIndex = DECORATION_DIRECTIVE_PATTERN.lastIndex;
+                    continue;
+                }
+
+                output += renderSegment(match[0]);
+                previousIndex = DECORATION_DIRECTIVE_PATTERN.lastIndex;
+            }
+
+            return output + renderSegment(standardText.slice(previousIndex));
+        };
+
+        // 保存済みテキストは HTML エンティティを含むことがあるため一度デコードし、
+        // 各セグメントをエスケープして二重エスケープを防ぐ。
+        const normalizedText = decodeHtmlEntities(String(text || ''));
+
+        if (!allowMarkdown) {
+            // アタッチメントは投稿でのみ解決する。それ以外の表示では要素ごと取り除く。
+            const strippedText = normalizedText.replace(
+                new RegExp(`\\[([a-z]{1,6})=([^\\]\\s]{1,${ATTACH_ID_MAX_LENGTH}}?)(?:\\s*\\/)?\\]`, 'g'),
+                (match, name, _id, offset, whole) => (
+                    resolveStandaloneTagName(name) === 'attach' && !isEscapedDecorationStart(whole, offset)
+                        ? ''
+                        : match
+                ),
+            );
+            return renderDecoratedText(strippedText);
+        }
+
+        return renderLimitedMarkdown(normalizedText, {
+            renderText: (chunk) => renderDecoratedText(chunk),
+            renderLinkLabel: (label) => renderPlainText(label),
+            sanitizeUrl: getSafeHttpUrl,
+            renderSyntax,
+            codeBlockChrome,
+            editorSyntax,
+            renderAttachment,
+            spoilerLabel: resolveConfigText(config.spoilerLabel, 'ネタバレを表示'),
+            copyLabel: resolveConfigText(config.copyLabel, 'コピー'),
+            copyIcon: typeof config.copyIcon === 'string' ? config.copyIcon : '',
+        });
+    };
+
+    const validateNyarkDown = (source) => validateNyarkDownSource(source);
+
+    return { renderNyarkDown, validateNyarkDown, getEmoji };
+}

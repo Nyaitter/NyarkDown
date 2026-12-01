@@ -1,0 +1,1207 @@
+{
+ "customEmojiIds": [
+  "fish-eating-splendid-garden-eel",
+  "sickle-and-hammer",
+  "nosebleed-busyaa",
+  "nyaitterteam-bug",
+  "sliding-cat-good",
+  "ikaneko-imomusi",
+  "nosebleed-dabaa",
+  "power-type-pien",
+  "veryx2-long-cat",
+  "atsukutetokeru",
+  "katahaba-nukko",
+  "neko-is-liquid",
+  "sunglasses-cat",
+  "long-sita-cat",
+  "middle-finger",
+  "explosion-nx",
+  "hige-asi-cat",
+  "mottatakocat",
+  "niramitukeru",
+  "now-sleeping",
+  "nyaitterteam",
+  "smile-cat-mf",
+  "sprite1rasii",
+  "exclamation",
+  "offline-cat",
+  "raia-dansa-",
+  "sliding-cat",
+  "answer-cat",
+  "doyaruneko",
+  "friend-cat",
+  "heart-neko",
+  "himoji-cat",
+  "kixyupi-nn",
+  "senaka-cat",
+  "tubure-cat",
+  "explosion",
+  "gal-peace",
+  "kachimote",
+  "kimee-fox",
+  "knife-cat",
+  "namidabaa",
+  "semicolon",
+  "tsubureru",
+  "xnpa-neko",
+  "doge-cat",
+  "goal-cat",
+  "kirakira",
+  "love-cat",
+  "nekochat",
+  "nyaitter",
+  "question",
+  "toketawa",
+  "ee-----",
+  "fat-cat",
+  "gd-down",
+  "nekopi-",
+  "onigiri",
+  "running",
+  "takocat",
+  "3xneko",
+  "danger",
+  "fx-cat",
+  "gd-get",
+  "i-came",
+  "kaonai",
+  "namida",
+  "repost",
+  "angry",
+  "aseru",
+  "emoji",
+  "nemui",
+  "paper",
+  "puwaa",
+  "reply",
+  "right",
+  "sitai",
+  "smile",
+  "sushi",
+  "taiko",
+  "uxnti",
+  "write",
+  "bruh",
+  "crew",
+  "dame",
+  "good",
+  "kill",
+  "left",
+  "like",
+  "neko",
+  "nuko",
+  "nyax",
+  "owee",
+  "sinu",
+  "star",
+  "what",
+  "bad",
+  "chu",
+  "ecb",
+  "he-",
+  "hmm",
+  "huh",
+  "iya",
+  "run",
+  "srb",
+  "sus",
+  "tmt",
+  "vrc",
+  "gf",
+  "ha",
+  "nn",
+  "x"
+ ],
+ "customEmojiBaseUrl": "http://localhost:3000/emoji/",
+ "copyIcon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"></rect><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"></path></svg>",
+ "spoilerLabel": "ネタバレを表示",
+ "copyLabel": "コピー",
+ "users": [
+  {
+   "id": 100001,
+   "name": "テスト太郎",
+   "handle_id": "taro"
+  },
+  {
+   "id": 100002,
+   "name": "絵文字😀花子",
+   "handle_id": "hanako"
+  }
+ ],
+ "cases": [
+  {
+   "name": "plain: 素のテキスト",
+   "source": "こんにちは世界",
+   "options": {},
+   "expected": "こんにちは世界"
+  },
+  {
+   "name": "plain: 改行は br",
+   "source": "1行目\n2行目",
+   "options": {},
+   "expected": "1行目<br>2行目"
+  },
+  {
+   "name": "plain: HTML はエスケープ",
+   "source": "<b>太字</b> & \"引用\"",
+   "options": {},
+   "expected": "&lt;b&gt;太字&lt;/b&gt; &amp; &quot;引用&quot;"
+  },
+  {
+   "name": "plain: URL は自動リンク",
+   "source": "見て https://example.com/path?a=1&b=2 ね",
+   "options": {},
+   "expected": "見て <a href=\"https://example.com/path?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener noreferrer\">https://example.com/path?a=1&amp;b=2</a> ね"
+  },
+  {
+   "name": "plain: http URL もリンク",
+   "source": "http://example.com/x",
+   "options": {},
+   "expected": "<a href=\"http://example.com/x\" target=\"_blank\" rel=\"noopener noreferrer\">http://example.com/x</a>"
+  },
+  {
+   "name": "plain: URL 末尾の句読点",
+   "source": "https://example.com/foo。次",
+   "options": {},
+   "expected": "<a href=\"https://example.com/foo\" target=\"_blank\" rel=\"noopener noreferrer\">https://example.com/foo</a>。次"
+  },
+  {
+   "name": "plain: メンション数値・既知",
+   "source": "@100001 さん",
+   "options": {},
+   "expected": "<a href=\"#profile/100001\">@テスト太郎</a> さん"
+  },
+  {
+   "name": "plain: メンション数値・未知",
+   "source": "@999999 さん",
+   "options": {},
+   "expected": "@999999 さん"
+  },
+  {
+   "name": "plain: メンション HandleID・既知",
+   "source": "@taro さん",
+   "options": {},
+   "expected": "<a href=\"#profile/100001\">@テスト太郎</a> さん"
+  },
+  {
+   "name": "plain: メンション HandleID・未知",
+   "source": "@nobody さん",
+   "options": {},
+   "expected": "@nobody さん"
+  },
+  {
+   "name": "plain: ハッシュタグ",
+   "source": "#Nyaitter 最高",
+   "options": {},
+   "expected": "<a href=\"#search/Nyaitter\">#Nyaitter</a> 最高"
+  },
+  {
+   "name": "plain: ハッシュタグ数値・既知ユーザー",
+   "source": "#100001",
+   "options": {},
+   "expected": "<a href=\"#profile/100001\" class=\"hashtag-mention\">#テスト太郎</a>"
+  },
+  {
+   "name": "plain: ハッシュタグ数値・未知",
+   "source": "#999999",
+   "options": {},
+   "expected": "<a href=\"#search/999999\">#999999</a>"
+  },
+  {
+   "name": "plain: 絵文字そのまま（twemoji無効環境）",
+   "source": "顔 😀 と ☀",
+   "options": {},
+   "expected": "顔 😀 と ☀"
+  },
+  {
+   "name": "plain: カスタム絵文字",
+   "source": "_neko_ かわいい _nuko_",
+   "options": {},
+   "expected": "<img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"> かわいい <img src=\"http://localhost:3000/emoji/nuko.svg\" alt=\"_nuko_\" data-emoji-id=\"nuko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\">"
+  },
+  {
+   "name": "plain: 未知のカスタム絵文字",
+   "source": "_unknown_ です",
+   "options": {},
+   "expected": "_unknown_ です"
+  },
+  {
+   "name": "plain: 装飾なしでは装飾コードは文字",
+   "source": "[color=red]赤[/color]",
+   "options": {},
+   "expected": "[color=red]赤[/color]"
+  },
+  {
+   "name": "plain deco: 色",
+   "source": "[color=red]赤[/color]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"color:red\">赤</span>"
+  },
+  {
+   "name": "plain deco: 16進色",
+   "source": "[color=#0f8]緑[/color]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"color:#0f8\">緑</span>"
+  },
+  {
+   "name": "plain deco: サイズ",
+   "source": "[size=2]大[/size]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"font-size:2em\">大</span>"
+  },
+  {
+   "name": "plain deco: サイズ小数",
+   "source": "[size=0.5]小[/size]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"font-size:0.5em\">小</span>"
+  },
+  {
+   "name": "plain deco: 回転と移動",
+   "source": "[rotate=30][x=1][y=-0.5]斜[/rotate]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"display:inline-block;transform:translate(1em,0.5em) rotate(30deg);transform-origin:center\">斜</span>"
+  },
+  {
+   "name": "plain deco: 全解除",
+   "source": "[color=red]a[size=2]b[/]c",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"color:red\">a</span><span class=\"nyarkdown-decoration\" style=\"color:red;font-size:2em\">b</span>c"
+  },
+  {
+   "name": "plain deco: 個別解除",
+   "source": "[color=red]a[/color]b",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"color:red\">a</span>b"
+  },
+  {
+   "name": "plain deco: 省略形 c",
+   "source": "[c=blue]青[/c]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"color:blue\">青</span>"
+  },
+  {
+   "name": "plain deco: 省略形 si",
+   "source": "[si=3]x[/si]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"font-size:3em\">x</span>"
+  },
+  {
+   "name": "plain deco: 省略形 ro",
+   "source": "[ro=45]x[/ro]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"display:inline-block;transform:translate(0em,0em) rotate(45deg);transform-origin:center\">x</span>"
+  },
+  {
+   "name": "plain deco: 無効な色名",
+   "source": "[color=notacolor]x[/color]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[color=notacolor]x"
+  },
+  {
+   "name": "plain deco: 無効な数値",
+   "source": "[size=abc]x[/size]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[size=abc]x"
+  },
+  {
+   "name": "plain deco: 曖昧な r",
+   "source": "[r=2]x[/r]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[r=2]x[/r]"
+  },
+  {
+   "name": "plain deco: ruby",
+   "source": "[ruby=ねこ]猫[/ruby]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[ruby=ねこ]猫[/ruby]"
+  },
+  {
+   "name": "plain deco: ruby 省略形",
+   "source": "[ru=ねこ]猫[/ru]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[ru=ねこ]猫[/ru]"
+  },
+  {
+   "name": "plain deco: ruby を [/] で閉じる",
+   "source": "[ruby=ねこ]猫[/]です",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[ruby=ねこ]猫です"
+  },
+  {
+   "name": "plain deco: rb 別名は無効",
+   "source": "[rb=ねこ]猫[/rb]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[rb=ねこ]猫[/rb]"
+  },
+  {
+   "name": "plain deco: tip",
+   "source": "[tip=説明]単語[/tip]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[tip=説明]単語[/tip]"
+  },
+  {
+   "name": "plain deco: tip 省略形",
+   "source": "[t=説明]単語[/t]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[t=説明]単語[/t]"
+  },
+  {
+   "name": "plain deco: tip の中身は装飾されない",
+   "source": "[tip=**太**]単語[/tip]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[tip=**太**]単語[/tip]"
+  },
+  {
+   "name": "plain deco: エスケープした装飾",
+   "source": "\\[color=red]x\\[/color]",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "[color=red]x[/color]"
+  },
+  {
+   "name": "plain deco: Windows パス",
+   "source": "C:\\Users\\name\\docs",
+   "options": {
+    "allowContentDecorations": true
+   },
+   "expected": "C:\\Users\\name\\docs"
+  },
+  {
+   "name": "plain: attach は取り除かれる",
+   "source": "前[attach=img1]後",
+   "options": {},
+   "expected": "前後"
+  },
+  {
+   "name": "plain: attach 末尾スラッシュ",
+   "source": "前[attach=img1 /]後",
+   "options": {},
+   "expected": "前後"
+  },
+  {
+   "name": "plain: attach 省略形",
+   "source": "前[a=img1]後",
+   "options": {},
+   "expected": "前後"
+  },
+  {
+   "name": "plain: エスケープした attach は残る",
+   "source": "前\\[attach=img1]後",
+   "options": {},
+   "expected": "前[attach=img1]後"
+  },
+  {
+   "name": "plain: attach でないタグは残る",
+   "source": "前[foo=img1]後",
+   "options": {},
+   "expected": "前[foo=img1]後"
+  },
+  {
+   "name": "plain: エンティティ混在",
+   "source": "&lt;b&gt; &amp; &#65; &Aacute &notin; &notit; &copy;",
+   "options": {},
+   "expected": "&lt;b&gt; &amp; A Á ∉ ¬it; ©"
+  },
+  {
+   "name": "plain: 数値参照の端ケース",
+   "source": "&#13;&#10;&#0;&#128;&#xD800;&ThickSpace;",
+   "options": {},
+   "expected": "<br>�€�  "
+  },
+  {
+   "name": "plain: CRLF",
+   "source": "a\r\nb\rc",
+   "options": {},
+   "expected": "a\r<br>b\rc"
+  },
+  {
+   "name": "md: 太字",
+   "source": "**太字**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>太字</strong></p>"
+  },
+  {
+   "name": "md: 太字アンダースコア",
+   "source": "__太字__",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>太字</strong></p>"
+  },
+  {
+   "name": "md: 斜体",
+   "source": "*斜体*",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><em>斜体</em></p>"
+  },
+  {
+   "name": "md: 太字斜体",
+   "source": "***x***",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong><em>x</em></strong></p>"
+  },
+  {
+   "name": "md: 入れ子 strong>em",
+   "source": "**a *b* c**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>a <em>b</em> c</strong></p>"
+  },
+  {
+   "name": "md: 取り消し線",
+   "source": "~~取消~~",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><del>取消</del></p>"
+  },
+  {
+   "name": "md: ハイライト",
+   "source": "==強調==",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><mark class=\"markdown-mark\">強調</mark></p>"
+  },
+  {
+   "name": "md: 下線",
+   "source": "++下線++",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><ins>下線</ins></p>"
+  },
+  {
+   "name": "md: 上付き",
+   "source": "x^2^",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>x<sup>2</sup></p>"
+  },
+  {
+   "name": "md: 下付き",
+   "source": "H~2~O",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>H<sub>2</sub>O</p>"
+  },
+  {
+   "name": "md: スポイラー",
+   "source": "||秘密||",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-spoiler\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\" aria-label=\"ネタバレを表示\"><span class=\"markdown-spoiler-content\" aria-hidden=\"true\">秘密</span></span></p>"
+  },
+  {
+   "name": "md: スポイラーに太字",
+   "source": "||**x**||",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-spoiler\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\" aria-label=\"ネタバレを表示\"><span class=\"markdown-spoiler-content\" aria-hidden=\"true\"><strong>x</strong></span></span></p>"
+  },
+  {
+   "name": "md: インラインコード",
+   "source": "`**x**` は文字",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><code>**x**</code> は文字</p>"
+  },
+  {
+   "name": "md: コードを含む太字",
+   "source": "**a `b` c**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>a <code>b</code> c</strong></p>"
+  },
+  {
+   "name": "md: キー表記",
+   "source": "[[Ctrl]]+[[C]]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><kbd class=\"markdown-kbd\">Ctrl</kbd>+<kbd class=\"markdown-kbd\">C</kbd></p>"
+  },
+  {
+   "name": "md: 閉じない太字",
+   "source": "**x",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>**x</p>"
+  },
+  {
+   "name": "md: エスケープしたマーカー",
+   "source": "\\**x**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>**x**</p>"
+  },
+  {
+   "name": "md: エスケープしたバックスラッシュ",
+   "source": "\\\\**x**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>\\<strong>x</strong></p>"
+  },
+  {
+   "name": "md: リンク https",
+   "source": "[例](https://example.com)",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><a href=\"https://example.com/\" target=\"_blank\" rel=\"noopener noreferrer\">例</a></p>"
+  },
+  {
+   "name": "md: リンク http",
+   "source": "[例](http://example.com)",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><a href=\"http://example.com/\" target=\"_blank\" rel=\"noopener noreferrer\">例</a></p>"
+  },
+  {
+   "name": "md: リンクのラベルに装飾対象テキスト",
+   "source": "[**太**](https://example.com)",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><a href=\"https://example.com/\" target=\"_blank\" rel=\"noopener noreferrer\">**太**</a></p>"
+  },
+  {
+   "name": "md: javascript スキームはリンクにならない",
+   "source": "[x](javascript:alert(1))",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>[x](javascript:alert(1))</p>"
+  },
+  {
+   "name": "md: 装飾つき本文",
+   "source": "[color=red]**x**[/color]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><strong><span class=\"nyarkdown-decoration\" style=\"color:red\">x</span></strong></p>"
+  },
+  {
+   "name": "md: 太字の中の装飾",
+   "source": "**[color=red]x[/color]**",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><strong><span class=\"nyarkdown-decoration\" style=\"color:red\">x</span></strong></p>"
+  },
+  {
+   "name": "md: ruby",
+   "source": "[ruby=ねこ]猫[/ruby]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><ruby class=\"markdown-ruby\">猫<rp contenteditable=\"false\">(</rp><rt class=\"markdown-rt\" contenteditable=\"false\">ねこ</rt><rp contenteditable=\"false\">)</rp></ruby></p>"
+  },
+  {
+   "name": "md: ruby [/] 閉じ",
+   "source": "[ruby=ねこ]猫[/]です",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><ruby class=\"markdown-ruby\">猫<rp contenteditable=\"false\">(</rp><rt class=\"markdown-rt\" contenteditable=\"false\">ねこ</rt><rp contenteditable=\"false\">)</rp></ruby>です</p>"
+  },
+  {
+   "name": "md: tip",
+   "source": "[tip=説明]単語[/tip]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-tip\" tabindex=\"0\">単語<span class=\"markdown-tip-bubble\" contenteditable=\"false\">説明</span></span></p>"
+  },
+  {
+   "name": "md: tip [/] 閉じ",
+   "source": "[tip=説明]単語[/]です",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-tip\" tabindex=\"0\">単語<span class=\"markdown-tip-bubble\" contenteditable=\"false\">説明</span></span>です</p>"
+  },
+  {
+   "name": "md: tip の中の太字",
+   "source": "[tip=説明]**単語**[/tip]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-tip\" tabindex=\"0\"><strong>単語</strong><span class=\"markdown-tip-bubble\" contenteditable=\"false\">説明</span></span></p>"
+  },
+  {
+   "name": "md: tip の入れ子は無効",
+   "source": "[tip=a][tip=b]x[/tip][/tip]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>[tip=a]<span class=\"markdown-tip\" tabindex=\"0\">x<span class=\"markdown-tip-bubble\" contenteditable=\"false\">b</span></span>[/tip]</p>"
+  },
+  {
+   "name": "md: tip 未閉鎖",
+   "source": "[tip=説明]単語",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>[tip=説明]単語</p>"
+  },
+  {
+   "name": "md: tip 文言のマークアップはエスケープ",
+   "source": "[tip=<b>&\"x\"</b>]単語[/tip]",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><span class=\"markdown-tip\" tabindex=\"0\">単語<span class=\"markdown-tip-bubble\" contenteditable=\"false\">&lt;b&gt;&amp;&quot;x&quot;&lt;/b&gt;</span></span></p>"
+  },
+  {
+   "name": "md: メンションとタグ",
+   "source": "@100001 と @taro と #タグ",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><a href=\"#profile/100001\">@テスト太郎</a> と <a href=\"#profile/100001\">@テスト太郎</a> と <a href=\"#search/%E3%82%BF%E3%82%B0\">#タグ</a></p>"
+  },
+  {
+   "name": "md: カスタム絵文字",
+   "source": "_neko_ と _heart-neko_",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"> と <img src=\"http://localhost:3000/emoji/heart-neko.svg\" alt=\"_heart-neko_\" data-emoji-id=\"heart-neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"></p>"
+  },
+  {
+   "name": "md: attach 同一行は分割",
+   "source": "前[attach=img1]後",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p>前</p><span class=\"attach-stub\" data-id=\"img1\">[attach=img1]</span><p>後</p>"
+  },
+  {
+   "name": "md: attach 独立行",
+   "source": "前\n[attach=img1 /]\n後",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p>前</p><span class=\"attach-stub\" data-id=\"img1\">[attach=img1 /]</span><p>後</p>"
+  },
+  {
+   "name": "md: attach 省略形",
+   "source": "前[att=img1]後",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p>前</p><span class=\"attach-stub\" data-id=\"img1\">[att=img1]</span><p>後</p>"
+  },
+  {
+   "name": "md: attach コールバックなし",
+   "source": "前[attach=img1]後",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p>前後</p>"
+  },
+  {
+   "name": "md: attach コード内は対象外",
+   "source": "`[attach=img1]`",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p><code>[attach=img1]</code></p>"
+  },
+  {
+   "name": "md: attach エスケープ",
+   "source": "\\[attach=img1]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p>[attach=img1]</p>"
+  },
+  {
+   "name": "md: 見出し各レベル",
+   "source": "# h1\n## h2\n### h3\n#### h4\n##### h5\n###### h6",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<h1>h1</h1><h2>h2</h2><h3>h3</h3><h4>h4</h4><h5>h5</h5><h6>h6</h6>"
+  },
+  {
+   "name": "md: 見出しでない #",
+   "source": "#x",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><a href=\"#search/x\">#x</a></p>"
+  },
+  {
+   "name": "md: 引用",
+   "source": "> 引用1\n> 引用2",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<blockquote>引用1<br>引用2</blockquote>"
+  },
+  {
+   "name": "md: 箇条書き",
+   "source": "- a\n- b\n* c\n+ d",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<ul><li>a</li><li>b</li><li>c</li><li>d</li></ul>"
+  },
+  {
+   "name": "md: 番号付き",
+   "source": "1. a\n2. b\n3) c",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<ol><li>a</li><li>b</li><li>c</li></ol>"
+  },
+  {
+   "name": "md: タスクリスト",
+   "source": "- [ ] 未\n- [x] 済\n- [X] 済2",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<ul><li class=\"markdown-task-item\"><input type=\"checkbox\" class=\"markdown-task-checkbox\"  disabled aria-disabled=\"true\"> 未</li><li class=\"markdown-task-item\"><input type=\"checkbox\" class=\"markdown-task-checkbox\" checked disabled aria-disabled=\"true\"> 済</li><li class=\"markdown-task-item\"><input type=\"checkbox\" class=\"markdown-task-checkbox\" checked disabled aria-disabled=\"true\"> 済2</li></ul>"
+  },
+  {
+   "name": "md: 水平線",
+   "source": "a\n\n---\n\nb",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>a</p><p class=\"markdown-empty-line\"><br></p><hr class=\"markdown-hr\"><p class=\"markdown-empty-line\"><br></p><p>b</p>"
+  },
+  {
+   "name": "md: 水平線アスタリスク",
+   "source": "***",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<hr class=\"markdown-hr\">"
+  },
+  {
+   "name": "md: 表",
+   "source": "| 名前 | 値 |\n| :--- | ---: |\n| a | 1 |\n| b | 2 |",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th style=\"text-align:left\">名前</th><th style=\"text-align:right\">値</th></tr></thead><tbody><tr><td style=\"text-align:left\">a</td><td style=\"text-align:right\">1</td></tr><tr><td style=\"text-align:left\">b</td><td style=\"text-align:right\">2</td></tr></tbody></table></div>"
+  },
+  {
+   "name": "md: 表 中央寄せ",
+   "source": "| a |\n| :---: |\n| 1 |",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th style=\"text-align:center\">a</th></tr></thead><tbody><tr><td style=\"text-align:center\">1</td></tr></tbody></table></div>"
+  },
+  {
+   "name": "md: 表 列不足",
+   "source": "| a | b |\n| --- | --- |\n| 1 |",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td></td></tr></tbody></table></div>"
+  },
+  {
+   "name": "md: 表 セル内装飾",
+   "source": "| **a** |\n| --- |\n| [color=red]x[/color] |",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th><strong>a</strong></th></tr></thead><tbody><tr><td><span class=\"nyarkdown-decoration\" style=\"color:red\">x</span></td></tr></tbody></table></div>"
+  },
+  {
+   "name": "md: コードブロック言語指定",
+   "source": "```js\nconst a = 1;\n```",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-code-block\"><div class=\"markdown-code-header\" contenteditable=\"false\"><span class=\"markdown-code-language\">JavaScript</span><button type=\"button\" class=\"markdown-code-copy\" aria-label=\"コピー\" title=\"コピー\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"></rect><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"></path></svg></button></div><pre><code>const a = 1;</code></pre></div>"
+  },
+  {
+   "name": "md: コードブロック自動判定 js",
+   "source": "```\nconst a = () => 1;\nconsole.log(a);\n```",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-code-block\"><div class=\"markdown-code-header\" contenteditable=\"false\"><span class=\"markdown-code-language\">JavaScript</span><button type=\"button\" class=\"markdown-code-copy\" aria-label=\"コピー\" title=\"コピー\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"></rect><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"></path></svg></button></div><pre><code>const a = () =&gt; 1;\nconsole.log(a);</code></pre></div>"
+  },
+  {
+   "name": "md: コードブロック自動判定 python",
+   "source": "```\ndef main():\n    print(\"hi\")\n```",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-code-block\"><div class=\"markdown-code-header\" contenteditable=\"false\"><span class=\"markdown-code-language\">Python</span><button type=\"button\" class=\"markdown-code-copy\" aria-label=\"コピー\" title=\"コピー\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"></rect><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"></path></svg></button></div><pre><code>def main():\n    print(&quot;hi&quot;)</code></pre></div>"
+  },
+  {
+   "name": "md: コードブロック散文は Text",
+   "source": "```\nこれはただの文章です。コードではありません。\n```",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<div class=\"markdown-code-block\"><div class=\"markdown-code-header\" contenteditable=\"false\"><span class=\"markdown-code-language\">Text</span><button type=\"button\" class=\"markdown-code-copy\" aria-label=\"コピー\" title=\"コピー\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"13\" height=\"13\" rx=\"2\" ry=\"2\"></rect><path d=\"M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1\"></path></svg></button></div><pre><code>これはただの文章です。コードではありません。</code></pre></div>"
+  },
+  {
+   "name": "md: コードブロック chrome なし",
+   "source": "```py\nprint(1)\n```",
+   "options": {
+    "allowMarkdown": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<pre><code>print(1)</code></pre>"
+  },
+  {
+   "name": "md: コードブロック未閉鎖",
+   "source": "```\nconst a = 1;",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>```<br>const a = 1;</p>"
+  },
+  {
+   "name": "md: 空行",
+   "source": "a\n\nb",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>a</p><p class=\"markdown-empty-line\"><br></p><p>b</p>"
+  },
+  {
+   "name": "md: 複合文書",
+   "source": "# 題\n\n本文 **太字** と [color=blue]青[/color]。\n\n- 項目1\n- 項目2\n\n> 引用\n\n| a |\n| --- |\n| 1 |",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<h1>題</h1><p class=\"markdown-empty-line\"><br></p><p>本文 <strong>太字</strong> と <span class=\"nyarkdown-decoration\" style=\"color:blue\">青</span>。</p><p class=\"markdown-empty-line\"><br></p><ul><li>項目1</li><li>項目2</li></ul><p class=\"markdown-empty-line\"><br></p><blockquote>引用</blockquote><p class=\"markdown-empty-line\"><br></p><div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th>a</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>"
+  },
+  {
+   "name": "editor: 太字と装飾",
+   "source": "***x*** と [color=red]y[/color]",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p><span class=\"markdown-syntax\">**</span><strong><span class=\"markdown-syntax\">*</span><em>x</em><span class=\"markdown-syntax\">*</span></strong><span class=\"markdown-syntax\">**</span> と <span class=\"markdown-syntax\">[color=red]</span><span class=\"nyarkdown-decoration\" style=\"color:red\">y</span><span class=\"markdown-syntax\">[/color]</span></p>"
+  },
+  {
+   "name": "editor: 装飾のみ構文表示",
+   "source": "[color=red]a[size=2]b[/]c",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p><span class=\"markdown-syntax\">[color=red]</span>a<span class=\"markdown-syntax\">[size=2]</span>b<span class=\"markdown-syntax\">[/]</span>c</p>"
+  },
+  {
+   "name": "editor: 表",
+   "source": "| a | b |\n| --- | --- |\n| 1 |",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<div class=\"markdown-table-wrapper\"><table class=\"markdown-table\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table></div>"
+  },
+  {
+   "name": "editor: コードブロック chrome なし",
+   "source": "```js\nlet x = 1;\n```",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<pre><code><span class=\"markdown-syntax\">```js</span>\nlet x = 1;\n<span class=\"markdown-syntax\">```</span></code></pre>"
+  },
+  {
+   "name": "editor: 空白だけの行",
+   "source": "a\n \nb",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p>a<br> <br>b</p>"
+  },
+  {
+   "name": "editor: 空行",
+   "source": "a\n\nb",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p>a</p><p class=\"markdown-empty-line\"><br></p><p>b</p>"
+  },
+  {
+   "name": "editor: attach",
+   "source": "前[attach=img1]後",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false,
+    "renderAttachment": "stub"
+   },
+   "expected": "<p>前<span class=\"attach-stub\" data-id=\"img1\">[attach=img1]</span>後</p>"
+  },
+  {
+   "name": "editor: カスタム絵文字",
+   "source": "_neko_",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p><span class=\"markdown-editor-emoji\" data-emoji-id=\"neko\" contenteditable=\"false\"><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"></span></p>"
+  },
+  {
+   "name": "editor: tip",
+   "source": "[tip=説明]**単語**[/tip]",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p><span class=\"markdown-syntax\">[tip=説明]</span><span class=\"markdown-tip\" tabindex=\"0\"><span class=\"markdown-syntax\">**</span><strong>単語</strong><span class=\"markdown-syntax\">**</span><span class=\"markdown-tip-bubble\" contenteditable=\"false\">説明</span></span><span class=\"markdown-syntax\">[/tip]</span></p>"
+  },
+  {
+   "name": "editor: 水平線は構文表示",
+   "source": "---",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<p class=\"markdown-editor-rule\"><span class=\"markdown-syntax\">---</span></p>"
+  },
+  {
+   "name": "editor: 見出し",
+   "source": "# 題",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<h1><span class=\"markdown-syntax\">#</span> 題</h1>"
+  },
+  {
+   "name": "editor: 引用",
+   "source": "> 引用",
+   "options": {
+    "allowMarkdown": true,
+    "editorSyntax": true,
+    "allowContentDecorations": true,
+    "codeBlockChrome": false
+   },
+   "expected": "<blockquote><span class=\"markdown-syntax\">&gt;</span> 引用</blockquote>"
+  },
+  {
+   "name": "limit: 装飾25個で25個目は無効",
+   "source": "[size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2][size=2]x",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><span class=\"nyarkdown-decoration\" style=\"font-size:2em\">[size=2]</span><span class=\"nyarkdown-decoration\" style=\"font-size:2em\">x</span></p>"
+  },
+  {
+   "name": "limit: 太字501字は文字のまま",
+   "source": "**aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</strong></p>"
+  },
+  {
+   "name": "limit: 太字500字は有効",
+   "source": "**aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa**",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><strong>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</strong></p>"
+  },
+  {
+   "name": "edge: 空文字列",
+   "source": "",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p class=\"markdown-empty-line\"><br></p>"
+  },
+  {
+   "name": "edge: 空白のみ",
+   "source": "   ",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p class=\"markdown-empty-line\"><br></p>"
+  },
+  {
+   "name": "edge: 私用領域の接頭辞衝突",
+   "source": "ab",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>ab</p>"
+  },
+  {
+   "name": "edge: エスケープ復元と私用領域",
+   "source": "\\*x",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>*x</p>"
+  },
+  {
+   "name": "edge: HTML タグ文字列",
+   "source": "<script>alert(1)</script>",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>"
+  },
+  {
+   "name": "edge: 属性っぽい文字列",
+   "source": "\" onmouseover=\"alert(1)",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p>&quot; onmouseover=&quot;alert(1)</p>"
+  },
+  {
+   "name": "edge: 装飾の値に引用符",
+   "source": "[color=\"red\"]x[/color]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p>[color=&quot;red&quot;]x</p>"
+  },
+  {
+   "name": "edge: 大文字の装飾名",
+   "source": "[COLOR=RED]x[/COLOR]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><span class=\"nyarkdown-decoration\" style=\"color:red\">x</span></p>"
+  },
+  {
+   "name": "edge: 装飾の値の空白",
+   "source": "[size= 2 ]x[/size]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><span class=\"nyarkdown-decoration\" style=\"font-size:2em\">x</span></p>"
+  },
+  {
+   "name": "edge: 数値の正規化",
+   "source": "[size=2.0005]x[/size]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p><span class=\"nyarkdown-decoration\" style=\"font-size:2.001em\">x</span></p>"
+  },
+  {
+   "name": "edge: マイナスゼロ",
+   "source": "[x=-0]y[/x]",
+   "options": {
+    "allowMarkdown": true,
+    "allowContentDecorations": true
+   },
+   "expected": "<p>y</p>"
+  }
+ ]
+}
