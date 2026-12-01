@@ -20,6 +20,8 @@ test('装飾コードは数えず中身だけを数える', () => {
     assert.equal(count('[col=red]あ[/]'), 1);
     assert.equal(count('[size=2]あいう[/size]え'), 4);
     assert.equal(count('[grad=red blue]あ[/grad]'), 1);
+    assert.equal(count('[highlight=yellow]あ[/highlight]'), 1);
+    assert.equal(count('[underline]あ[/underline]'), 1);
     assert.equal(count('[hide]隠し[/hide]表示'), 4);
     assert.equal(count('あ[/]い'), 2);
 });

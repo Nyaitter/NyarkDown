@@ -78,6 +78,19 @@ test('追加装飾: leading / font / dot / grad / wave / double / skew / frame /
     assert.equal(render('[vertical]縦[/vertical]'), span('display:inline-block;writing-mode:vertical-rl', '縦'));
 });
 
+test('追加装飾: highlight / underline', () => {
+    assert.equal(render('[highlight=yellow]蛍光[/highlight]'), span('background-color:yellow', '蛍光'));
+    assert.equal(render('[highlight=#ff0]蛍光[/highlight]'), span('background-color:#ff0', '蛍光'));
+    assert.equal(render('[highlight=lightblue]蛍光[/highlight]'), '[highlight=lightblue]蛍光');
+    assert.equal(render('[underline]下線[/underline]'), span('text-decoration-line:underline', '下線'));
+    assert.equal(render('[underline=1]下線[/underline]'), '[underline=1]下線');
+    assert.equal(render('[high=yellow]蛍光[/high]'), span('background-color:yellow', '蛍光'));
+    assert.equal(render('[u]下線[/u]'), span('text-decoration-line:underline', '下線'));
+    // h と hi は hide と highlight の両方に前方一致するため効かない。
+    assert.equal(render('[hi]隠[/hi]'), '[hi]隠[/hi]');
+    assert.equal(render('[hid]隠[/hid]'), '');
+});
+
 test('align と indent は段落へ効く', () => {
     assert.equal(render('[align=center]中央[/align]', M), '<p style="text-align:center">中央</p>');
     assert.equal(render('[align=right]右[/align]', M), '<p style="text-align:right">右</p>');

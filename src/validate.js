@@ -33,7 +33,7 @@ export function validateNyarkDownSource(source) {
 
     // 装飾コード: 無効な値、解決できない名前、区間ごとの個数上限。
     // 個数はブロック（空行区切り）ごとに数える。変換側の数え方に合わせた近似。
-    const directivePattern = /\[(?:\/([a-z]{0,8})|([a-z]{1,8})(?:=([^\]\r\n]{1,32}))?)\]/gi;
+    const directivePattern = /\[(?:\/([a-z]{0,9})|([a-z]{1,9})(?:=([^\]\r\n]{1,32}))?)\]/gi;
     let directiveCount = 0;
     let previousEnd = 0;
     let match;

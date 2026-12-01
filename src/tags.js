@@ -6,7 +6,7 @@ export const BRACKET_TAG_NAMES = [
     'shadow', 'blink', 'reveal', 'hide',
     'weight', 'width', 'outline',
     'leading', 'font', 'dot', 'grad', 'wave', 'double', 'glow', 'skew', 'align',
-    'vertical', 'frame', 'indent',
+    'vertical', 'frame', 'indent', 'highlight', 'underline',
 ];
 
 // タグ名の省略形を正式名へ解決する。前方一致する正式名が1つだけのときに限る。

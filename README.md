@@ -88,9 +88,11 @@ const html = renderer.renderNyarkDown('**太字** と [color=red]赤い文字[/c
 | `[blur=2]文[/blur]` | ぼかし |
 | `[opacity=0.5]文[/opacity]` | 透明度。0 から 1 |
 | `[bg=yellow]文[/bg]` | 背景色 |
+| `[highlight=yellow]文[/highlight]` | 背景色で目立たせる |
 | `[grad=red blue]文[/grad]` | 文字のグラデーション。色を 2 つ指定 |
 | `[wave]文[/wave]` | 波線の下線 |
 | `[double]文[/double]` | 二重線の下線 |
+| `[underline]文[/underline]` | 下線 |
 | `[flip=x]文[/flip]` | 反転。x、y、xy、none から選ぶ |
 | `[scale=1.5]文[/scale]` | 拡大縮小。1 が標準の相対指定 |
 | `[skew=20]文[/skew]` | 傾斜。単位は度 |

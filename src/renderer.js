@@ -847,6 +847,7 @@ export function createNyarkDownRenderer(config = {}) {
             blur: 0,
             spacing: 0,
             bg: null,
+            highlight: null,
             origin: null,
             z: null,
             flip: 'none',
@@ -864,6 +865,7 @@ export function createNyarkDownRenderer(config = {}) {
             grad: null,
             wave: false,
             double: false,
+            underline: false,
             glow: null,
             skew: 0,
             align: null,
@@ -962,6 +964,7 @@ export function createNyarkDownRenderer(config = {}) {
             if (d.spacing) styles.push(`letter-spacing:${d.spacing}em`);
             if (d.opacity !== 1) styles.push(`opacity:${d.opacity}`);
             if (d.bg) styles.push(`background-color:${d.bg}`);
+            if (d.highlight) styles.push(`background-color:${d.highlight}`);
             if (d.grad) {
                 styles.push(`background-image:linear-gradient(90deg,${d.grad.from},${d.grad.to})`);
                 styles.push('-webkit-background-clip:text');
@@ -977,6 +980,7 @@ export function createNyarkDownRenderer(config = {}) {
             if (d.dot) styles.push('text-emphasis:filled dot');
             if (d.wave) styles.push('text-decoration-line:underline', 'text-decoration-style:wavy');
             else if (d.double) styles.push('text-decoration-line:underline', 'text-decoration-style:double');
+            else if (d.underline) styles.push('text-decoration-line:underline');
             if (d.frame) {
                 styles.push(`border:2px solid ${d.frame}`);
                 styles.push('border-radius:6px');

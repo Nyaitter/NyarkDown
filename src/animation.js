@@ -18,6 +18,7 @@ export const ANIMATION_DEFAULTS = {
     blur: 0,
     spacing: 0,
     bg: null,
+    highlight: null,
     origin: null,
     z: null,
     flip: 'none',
@@ -35,6 +36,7 @@ export const ANIMATION_DEFAULTS = {
     grad: null,
     wave: false,
     double: false,
+    underline: false,
     glow: null,
     skew: 0,
     align: null,
@@ -47,7 +49,7 @@ const NUMERIC_PROPS = [
     'size', 'rotate', 'x', 'y', 'opacity', 'scale', 'blur', 'spacing',
     'weight', 'width', 'leading', 'skew', 'indent', 'reveal',
 ];
-const COLOR_PROPS = ['color', 'bg', 'shadow', 'glow', 'frame'];
+const COLOR_PROPS = ['color', 'bg', 'highlight', 'shadow', 'glow', 'frame'];
 
 const NAMED_RGB = {
     black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0],
@@ -107,6 +109,7 @@ export function buildAnimationStyleText(state) {
     if (state.spacing) styles.push(`letter-spacing:${state.spacing}em`);
     if (state.opacity !== 1) styles.push(`opacity:${state.opacity}`);
     if (state.bg) styles.push(`background-color:${state.bg}`);
+    if (state.highlight) styles.push(`background-color:${state.highlight}`);
     if (state.grad) {
         styles.push(`background-image:linear-gradient(90deg,${state.grad.from},${state.grad.to})`);
         styles.push('-webkit-background-clip:text');
@@ -122,6 +125,7 @@ export function buildAnimationStyleText(state) {
     if (state.dot) styles.push('text-emphasis:filled dot');
     if (state.wave) styles.push('text-decoration-line:underline', 'text-decoration-style:wavy');
     else if (state.double) styles.push('text-decoration-line:underline', 'text-decoration-style:double');
+    else if (state.underline) styles.push('text-decoration-line:underline');
     if (state.frame) {
         styles.push(`border:2px solid ${state.frame}`);
         styles.push('border-radius:6px');

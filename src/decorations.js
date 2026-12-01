@@ -13,11 +13,11 @@ export const DECORATION_NAMES = [
     'shadow', 'blink', 'reveal', 'hide',
     'weight', 'width', 'outline',
     'leading', 'font', 'dot', 'grad', 'wave', 'double', 'glow', 'skew', 'align',
-    'vertical', 'frame', 'indent',
+    'vertical', 'frame', 'indent', 'highlight', 'underline',
 ];
 
 // 値を持たない対コード。開くときは [名前]、閉じるときは [/名前] と書く。
-export const VALUELESS_DECORATION_NAMES = ['hide', 'dot', 'wave', 'double', 'vertical'];
+export const VALUELESS_DECORATION_NAMES = ['hide', 'dot', 'wave', 'double', 'vertical', 'underline'];
 
 const ORIGIN_VALUES = new Set([
     'center', 'left', 'right', 'top', 'bottom',
@@ -70,6 +70,7 @@ export function parseDecorationValue(name, rawValue) {
     switch (name) {
         case 'color':
         case 'bg':
+        case 'highlight':
         case 'shadow':
         case 'glow':
         case 'frame':
@@ -152,7 +153,7 @@ export function isEscapedDecorationStart(value, index) {
 }
 
 export const DECORATION_DIRECTIVE_PATTERN =
-    /\[(?:\/([a-z]{0,8})|([a-z]{1,8})(?:=([^\]\r\n]{1,32}))?)\]/gi;
+    /\[(?:\/([a-z]{0,9})|([a-z]{1,9})(?:=([^\]\r\n]{1,32}))?)\]/gi;
 
 // East Asian Width が Wide または Fullwidth の文字。
 const WIDE_CHARACTER_PATTERN =
