@@ -43,8 +43,9 @@ function splitTableCells(line) {
     return line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 }
 
-// NyarkDown ソースの有効文字数を数える。装飾コードや記法の記号は数えず、
-// 表示される中身のテキストだけを String.length で数える。
+// NyarkDown ソースの有効文字数を数える。記法の記号は数えず、
+// 表示される中身のテキストを String.length で数える。
+// 括弧の装飾コードは、コード分の合計文字数の 1/3（切り上げ）を数える。
 export function countEffectiveCharacters(input) {
     const normalized = decodeHtmlEntities(String(input ?? '')).replace(/\r\n?/g, '\n');
 
@@ -85,7 +86,10 @@ export function countEffectiveCharacters(input) {
         return restoreText(substituted).length;
     };
 
-    // テキスト断片の文字数。有効な装飾コードは数えない。
+    // 有効な装飾コードの文字数の合計。最後に 1/3（切り上げ）を加える。
+    let decorationCodeLength = 0;
+
+    // テキスト断片の文字数。有効な装飾コードはコード分の合計へ回す。
     const countTextRun = (run) => {
         let count = 0;
         let previousIndex = 0;
@@ -104,7 +108,8 @@ export function countEffectiveCharacters(input) {
                 valid = Boolean(name && parsedValue !== null && directiveCount < 24);
                 if (valid) directiveCount += 1;
             }
-            if (!valid) count += countPlainRun(match[0]);
+            if (valid) decorationCodeLength += match[0].length;
+            else count += countPlainRun(match[0]);
             previousIndex = pattern.lastIndex;
         }
         return count + countPlainRun(run.slice(previousIndex));
@@ -513,5 +518,5 @@ export function countEffectiveCharacters(input) {
         if (definition !== undefined) total += countInline(definition);
     }
 
-    return total;
+    return total + Math.ceil(decorationCodeLength / 3);
 }

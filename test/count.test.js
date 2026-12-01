@@ -15,20 +15,26 @@ test('プレーンなテキストはそのまま数える', () => {
     assert.equal(count('a &amp; b'), 5);
 });
 
-test('装飾コードは数えず中身だけを数える', () => {
-    assert.equal(count('[color=red]あ[/color]'), 1);
-    assert.equal(count('[col=red]あ[/]'), 1);
-    assert.equal(count('[size=2]あいう[/size]え'), 4);
-    assert.equal(count('[grad=red blue]あ[/grad]'), 1);
-    assert.equal(count('[highlight=yellow]あ[/highlight]'), 1);
-    assert.equal(count('[underline]あ[/underline]'), 1);
-    assert.equal(count('[hide]隠し[/hide]表示'), 4);
-    assert.equal(count('あ[/]い'), 2);
+test('装飾コードは 1/3 だけ数え、中身は全て数える', () => {
+    assert.equal(count('[color=red]あ[/color]'), 8);
+    assert.equal(count('[col=red]あ[/]'), 5);
+    assert.equal(count('[size=2]あいう[/size]え'), 9);
+    assert.equal(count('[grad=red blue]あ[/grad]'), 9);
+    assert.equal(count('[highlight=yellow]あ[/highlight]'), 11);
+    assert.equal(count('[underline]あ[/underline]'), 9);
+    assert.equal(count('[hide]隠し[/hide]表示'), 9);
+    assert.equal(count('あ[/]い'), 3);
+});
+
+test('装飾コードは合計文字数の 1/3 を切り上げて数える', () => {
+    assert.equal(count('[x=1]あ[/x]'), 4);
+    assert.equal(count('あ[color=red]い[/color]う[size=2]え[/size]'), 16);
+    assert.equal(count('[color=red]あ[/color]\n\n[size=2]い[/size]'), 14);
 });
 
 test('解決できない装飾コードはテキストとして数える', () => {
     assert.equal(count('[r=2]あ[/r]'), 10);
-    assert.equal(count('[color=notacolor]あ[/color]'), 18);
+    assert.equal(count('[color=notacolor]あ[/color]'), 21);
     assert.equal(count('[foo=1]あ[/foo]'), 14);
 });
 
@@ -68,7 +74,7 @@ test('ルビの読みと tip の文は数えない', () => {
     assert.equal(count('[ruby=ねこ]猫[/ruby]'), 1);
     assert.equal(count('[rub=ねこ]猫[/rub]'), 1);
     assert.equal(count('[tip=説明文]単語[/tip]'), 2);
-    assert.equal(count('[tip=説明][color=red]赤[/color][/tip]'), 1);
+    assert.equal(count('[tip=説明][color=red]赤[/color][/tip]'), 8);
 });
 
 test('ブロック記法の記号は数えない', () => {
