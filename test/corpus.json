@@ -309,7 +309,7 @@
    "options": {
     "allowContentDecorations": true
    },
-   "expected": "<span class=\"nyarkdown-decoration\" style=\"display:inline-block;transform:translate(0em,0em) rotate(45deg);transform-origin:center\">x</span>"
+   "expected": "<span class=\"nyarkdown-decoration\" style=\"display:inline-block;transform:translate(0ch,0em) rotate(45deg);transform-origin:center\">x</span>"
   },
   {
    "name": "plain deco: 無効な色名",

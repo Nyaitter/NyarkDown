@@ -12,6 +12,7 @@ import {
     parseDecorationValue,
     unescapeDecorationEscapes,
     isEscapedDecorationStart,
+    containsWideCharacter,
     DECORATION_DIRECTIVE_PATTERN,
 } from './decorations.js';
 import { convertEmoji, replaceCustomEmojis } from './emoji.js';
@@ -675,14 +676,15 @@ export function createNyarkDownRenderer(config = {}) {
             return processed.replace(/\n/g, '<br>');
         };
 
-        const getDecorationStyle = () => {
+        const getDecorationStyle = (segment) => {
             const styles = [];
             if (decoration.color) styles.push(`color:${decoration.color}`);
             if (decoration.size !== 1) styles.push(`font-size:${decoration.size}em`);
             if (decoration.rotate || decoration.x || decoration.y) {
+                const xUnit = containsWideCharacter(segment) ? 'em' : 'ch';
                 styles.push('display:inline-block');
                 styles.push(
-                    `transform:translate(${decoration.x}em,${-decoration.y}em) rotate(${decoration.rotate}deg)`,
+                    `transform:translate(${decoration.x}${xUnit},${-decoration.y}em) rotate(${decoration.rotate}deg)`,
                 );
                 styles.push('transform-origin:center');
             }
@@ -730,7 +732,7 @@ export function createNyarkDownRenderer(config = {}) {
             const renderSegment = (segment) => {
                 if (!segment) return '';
                 const rendered = renderPlainText(segment);
-                const style = getDecorationStyle();
+                const style = getDecorationStyle(segment);
                 return style
                     ? `<span class="nyarkdown-decoration" style="${escapeHtml(style)}">${rendered}</span>`
                     : rendered;

@@ -50,6 +50,37 @@ test('findAttachReferences: 基本形と除外', () => {
     assert.deepEqual(findAttachReferences('text [foo=bar]'), []);
 });
 
+test('x の単位は断片の内容で切り替わる', () => {
+    const options = { allowContentDecorations: true };
+    const render = (source) => renderer.renderNyarkDown(source, options);
+    // 全角のみの断片は em
+    assert.equal(
+        render('[x=1]あ[/x]'),
+        '<span class="nyarkdown-decoration" style="display:inline-block;transform:translate(1em,0em) rotate(0deg);transform-origin:center">あ</span>',
+    );
+    // 半角のみの断片は ch
+    assert.equal(
+        render('[x=1]abc[/x]'),
+        '<span class="nyarkdown-decoration" style="display:inline-block;transform:translate(1ch,0em) rotate(0deg);transform-origin:center">abc</span>',
+    );
+    // 全角と半角の混在は em
+    assert.equal(
+        render('[x=1]aあ[/x]'),
+        '<span class="nyarkdown-decoration" style="display:inline-block;transform:translate(1em,0em) rotate(0deg);transform-origin:center">aあ</span>',
+    );
+    // y は常に em
+    assert.equal(
+        render('[x=1][y=1]abc[/x]'),
+        '<span class="nyarkdown-decoration" style="display:inline-block;transform:translate(1ch,-1em) rotate(0deg);transform-origin:center">abc</span>',
+    );
+    // ネストした装飾でも断片ごとに判定する
+    assert.equal(
+        render('[size=2][x=1]ab[/size]あ[/x]'),
+        '<span class="nyarkdown-decoration" style="font-size:2em;display:inline-block;transform:translate(1ch,0em) rotate(0deg);transform-origin:center">ab</span>'
+            + '<span class="nyarkdown-decoration" style="display:inline-block;transform:translate(1em,0em) rotate(0deg);transform-origin:center">あ</span>',
+    );
+});
+
 test('allowAnimations は受け取るだけで出力に影響しない', () => {
     const source = '[color=red]**x**[/color]';
     const options = { allowMarkdown: true, allowContentDecorations: true };
