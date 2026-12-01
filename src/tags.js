@@ -1,5 +1,13 @@
 // […]…[/…] 形式の装飾タグの正式名。省略形はこの正式名への前方一致で解決する。
-export const BRACKET_TAG_NAMES = ['color', 'size', 'rotate', 'x', 'y', 'ruby', 'tip'];
+export const BRACKET_TAG_NAMES = [
+    'color', 'size', 'rotate', 'x', 'y', 'ruby', 'tip',
+    'object', 'animate', 'math',
+    'opacity', 'scale', 'blur', 'spacing', 'bg', 'origin', 'z', 'flip', 'shape',
+    'shadow', 'blink', 'reveal', 'hide',
+    'weight', 'width', 'outline',
+    'leading', 'font', 'dot', 'grad', 'wave', 'double', 'glow', 'skew', 'align',
+    'vertical', 'frame', 'indent',
+];
 
 // タグ名の省略形を正式名へ解決する。前方一致する正式名が1つだけのときに限る。
 export function resolveBracketTagName(abbreviation) {
