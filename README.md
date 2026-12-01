@@ -307,6 +307,16 @@ const problems = renderer.validateNyarkDown('[color=notacolor]x[/color]');
 | animate-limit | animate が上限を超えた |
 | invalid-obj-id | object の名前が無効 |
 
+## countEffectiveCharacters
+
+```js
+import { countEffectiveCharacters } from 'nyarkdown';
+
+const count = countEffectiveCharacters('[color=red]赤い文字[/color]');
+```
+
+本文の有効文字数を返します。装飾コード、Markdown の記号、リンクの URL、アタッチメント参照、脚注のラベル、ルビの読み、tip の文は数えず、表示される中身のテキストだけを数えます。コードブロックとインラインコードの中身は数えます。
+
 ## ユーティリティ
 
 タグ名の解決とアタッチメント参照の取得、Markdown リンク用 URL の検証を公開しています。

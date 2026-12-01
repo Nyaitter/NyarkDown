@@ -1,4 +1,5 @@
 export { createNyarkDownRenderer } from './renderer.js';
+export { countEffectiveCharacters } from './counter.js';
 export { attachNyarkDownAnimation, observeNyarkDownVisibility } from './animation.js';
 export { renderDrawSvg, matchDrawSpanAt } from './draw.js';
 export {
