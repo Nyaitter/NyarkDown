@@ -20,6 +20,7 @@ import {
 import { convertEmoji, replaceCustomEmojis } from './emoji.js';
 import { detectCodeLanguage, normalizeCodeLanguage } from './codeLanguage.js';
 import { convertMathToMathML, matchMathSpanAt } from './math.js';
+import { renderDrawSvg, matchDrawSpanAt } from './draw.js';
 import './tipLayer.js';
 import { validateNyarkDownSource } from './validate.js';
 
@@ -115,7 +116,7 @@ function applyRevealToHtml(html, fraction) {
 
 function renderInlineMarkdown(
     source,
-    { renderText, renderLinkLabel, sanitizeUrl, renderSyntax = () => '', renderAttachment = null, renderMathSpan = null, renderFootnoteRef = null, spoilerLabel = '' },
+    { renderText, renderLinkLabel, sanitizeUrl, renderSyntax = () => '', renderAttachment = null, renderMathSpan = null, renderDrawSpan = null, renderFootnoteRef = null, spoilerLabel = '' },
 ) {
     const length = source.length;
 
@@ -230,6 +231,19 @@ function renderInlineMarkdown(
                             flushText(index);
                             output += rendered;
                             index = mathSpan.end;
+                            textStart = index;
+                            continue;
+                        }
+                    }
+                }
+                if (renderDrawSpan) {
+                    const drawSpan = matchDrawSpanAt(source, index);
+                    if (drawSpan) {
+                        const rendered = renderDrawSpan(drawSpan);
+                        if (rendered !== null) {
+                            flushText(index);
+                            output += rendered;
+                            index = drawSpan.end;
                             textStart = index;
                             continue;
                         }
@@ -406,6 +420,7 @@ function renderLimitedMarkdown(
         editorSyntax = false,
         renderAttachment = null,
         renderMathSpan = null,
+        renderDrawSpan = null,
         footnoteState = null,
         alertLabels = null,
         consumeBlockHints = null,
@@ -427,13 +442,25 @@ function renderLimitedMarkdown(
     const renderFootnoteRef = footnoteState
         ? (label) => footnoteState.renderRef(label)
         : null;
+    // 数式・図形のソースには、エスケープのプレースホルダでなく元の文字列を渡す。
+    const restoreEscapedSource = (text) => {
+        let restored = text;
+        escaped.forEach((character, index) => {
+            restored = restored.replaceAll(`${prefix}${index}\uE001`, `\\${character}`);
+        });
+        return restored;
+    };
+    const wrapSpanRenderer = (spanRenderer) => (spanRenderer
+        ? (span) => spanRenderer({ ...span, innerSource: restoreEscapedSource(span.innerSource) })
+        : null);
     const inlineOptions = {
         renderText,
         renderLinkLabel,
         sanitizeUrl,
         renderSyntax,
         renderAttachment,
-        renderMathSpan,
+        renderMathSpan: wrapSpanRenderer(renderMathSpan),
+        renderDrawSpan: wrapSpanRenderer(renderDrawSpan),
         renderFootnoteRef,
         spoilerLabel,
     };
@@ -479,6 +506,34 @@ function renderLimitedMarkdown(
             if (target !== -1) blockHtmls[target] = blockHtmls[target].replace(/^<p>/, `<p${hintStyle}>`);
         }
         output.push(...blockHtmls);
+    };
+
+    // 閉じていない [draw] の開始位置。閉じたものは読み飛ばす。無ければ -1。
+    const findUnclosedDrawStart = (text) => {
+        const openPattern = /\[([a-z]{1,8})\]/g;
+        let match;
+        let unclosedStart = -1;
+        while ((match = openPattern.exec(text)) !== null) {
+            if (resolveBracketTagName(match[1]) !== 'draw') continue;
+            const span = matchDrawSpanAt(text, match.index);
+            if (span) {
+                openPattern.lastIndex = span.end;
+            } else if (!isEscapedDecorationStart(text, match.index)) {
+                unclosedStart = match.index;
+            }
+        }
+        return unclosedStart;
+    };
+
+    // 段落内の [draw] がこの先の行で閉じるかどうか。
+    const drawClosesLater = (text, start, fromIndex) => {
+        let candidate = text;
+        for (let i = fromIndex + 1; i < lines.length; i += 1) {
+            candidate += `\n${lines[i]}`;
+            if (candidate.length - start > 8100) return false;
+            if (matchDrawSpanAt(candidate, start)) return true;
+        }
+        return false;
     };
 
     for (let index = 0; index < lines.length;) {
@@ -678,6 +733,14 @@ function renderLimitedMarkdown(
 
         // 8. 空行 (エディタでは空白だけの行も入力内容として保持する)
         if (line.trim() === '' && (!editorSyntax || line === '')) {
+            // [draw] の途中の空行では段落を切らない。
+            const paragraphText = paragraphLines.join('\n');
+            const unclosedDrawStart = paragraphLines.length ? findUnclosedDrawStart(paragraphText) : -1;
+            if (unclosedDrawStart !== -1 && drawClosesLater(paragraphText, unclosedDrawStart, index)) {
+                paragraphLines.push(line);
+                index += 1;
+                continue;
+            }
             flushParagraph();
             output.push('<p class="markdown-empty-line"><br></p>');
             index += 1;
@@ -994,7 +1057,22 @@ export function createNyarkDownRenderer(config = {}) {
         const renderMathSpan = (span) => {
             const mathHtml = convertMathToMathML(span.innerSource);
             if (!mathHtml) return null;
+            if (editorSyntax) {
+                const source = span.openText + span.innerSource + span.closeText;
+                return `<span class="nd-math-block" contenteditable="false" data-math-source="${escapeHtml(source)}">${mathHtml}</span>`;
+            }
             const body = renderSegmentWithStyle(mathHtml, span.innerSource);
+            return `${renderSyntax(span.openText)}${body}${renderSyntax(span.closeText)}`;
+        };
+
+        const renderDrawSpan = (span) => {
+            const svg = renderDrawSvg(span.innerSource);
+            if (!svg) return null;
+            if (editorSyntax) {
+                const source = span.openText + span.innerSource + span.closeText;
+                return `<span class="nd-draw-block" contenteditable="false" data-draw-source="${escapeHtml(source)}">${svg}</span>`;
+            }
+            const body = renderSegmentWithStyle(svg, span.innerSource);
             return `${renderSyntax(span.openText)}${body}${renderSyntax(span.closeText)}`;
         };
 
@@ -1029,6 +1107,19 @@ export function createNyarkDownRenderer(config = {}) {
                     && match[2] && resolveBracketTagName(match[2]) === 'math') {
                     const span = matchMathSpanAt(standardText, match.index);
                     const rendered = span ? renderMathSpan(span) : null;
+                    if (rendered !== null) {
+                        output += rendered;
+                        previousIndex = span.end;
+                        DECORATION_DIRECTIVE_PATTERN.lastIndex = span.end;
+                        continue;
+                    }
+                }
+
+                // [draw] も装飾の状態を持たず、中身をそのまま図形へ変換する。
+                if (!match[0].startsWith('[/') && match[3] === undefined
+                    && match[2] && resolveBracketTagName(match[2]) === 'draw') {
+                    const span = matchDrawSpanAt(standardText, match.index);
+                    const rendered = span ? renderDrawSpan(span) : null;
                     if (rendered !== null) {
                         output += rendered;
                         previousIndex = span.end;
@@ -1077,6 +1168,7 @@ export function createNyarkDownRenderer(config = {}) {
             renderSyntax,
             renderAttachment,
             renderMathSpan,
+            renderDrawSpan,
             renderFootnoteRef: null,
             spoilerLabel: resolveConfigText(config.spoilerLabel, 'ネタバレを表示'),
         });
@@ -1445,6 +1537,7 @@ export function createNyarkDownRenderer(config = {}) {
                 editorSyntax,
                 renderAttachment,
                 renderMathSpan,
+                renderDrawSpan,
                 footnoteState,
                 alertLabels: editorSyntax ? null : resolveAlertLabels(),
                 consumeBlockHints: editorSyntax ? null : consumeBlockHints,

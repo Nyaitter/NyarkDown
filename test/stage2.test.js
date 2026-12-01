@@ -126,6 +126,30 @@ test('math: 変換できないものは元の文のまま', () => {
     assert.equal(render('[mat]x^2[/mat]', M), '<p><math><msup><mi>x</mi><mn>2</mn></msup></math></p>');
 });
 
+test('math: エディタ構文モードでは元のソースを保持する', () => {
+    const E = { allowContentDecorations: true, allowMarkdown: true, editorSyntax: true };
+    const html = render('前 [math]x^2 + 1[/math] 後', E);
+    assert.ok(html.includes('<span class="nd-math-block" contenteditable="false" data-math-source="[math]x^2 + 1[/math]">'
+        + '<math><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow></math></span>'));
+    // 分数・下付き・sqrt でもソースがそのまま残る。
+    for (const inner of ['(a+b)/(x-1)', 'a_n', 'sqrt(2)', 'sum_(i=1)^n i']) {
+        const out = render(`[math]${inner}[/math]`, E);
+        assert.ok(out.includes(`data-math-source="[math]${inner}[/math]"`), inner);
+        assert.ok(out.includes('<math>'), inner);
+    }
+    // 変換できないものは通常のテキストとして残る。
+    const bad = render('[math]x^[/math]', E);
+    assert.ok(!bad.includes('nd-math-block'));
+    assert.ok(!bad.includes('<math>'));
+});
+
+test('math: エディタ構文モードでエスケープを含むソースも属性が壊れない', () => {
+    const E = { allowContentDecorations: true, allowMarkdown: true, editorSyntax: true };
+    const html = render('[math]a\\+b[/math]', E);
+    assert.ok(html.includes('data-math-source="[math]a\\+b[/math]"'));
+    assert.ok(!html.includes('data-math-source="[math]a<span'));
+});
+
 test('脚注: 参照と定義が相互にリンクする', () => {
     const fresh = createNyarkDownRenderer({});
     const html = fresh.renderNyarkDown('本文[^a]と追加[^b]です。\n\n[^a]: 最初の脚注\n[^b]: 次の脚注', M);

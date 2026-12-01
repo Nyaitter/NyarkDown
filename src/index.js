@@ -1,5 +1,6 @@
 export { createNyarkDownRenderer } from './renderer.js';
 export { attachNyarkDownAnimation, observeNyarkDownVisibility } from './animation.js';
+export { renderDrawSvg, matchDrawSpanAt } from './draw.js';
 export {
     BRACKET_TAG_NAMES,
     STANDALONE_TAG_NAMES,

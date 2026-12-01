@@ -1,7 +1,7 @@
 // […]…[/…] 形式の装飾タグの正式名。省略形はこの正式名への前方一致で解決する。
 export const BRACKET_TAG_NAMES = [
     'color', 'size', 'rotate', 'x', 'y', 'ruby', 'tip',
-    'object', 'animate', 'math',
+    'object', 'animate', 'math', 'draw',
     'opacity', 'scale', 'blur', 'spacing', 'bg', 'origin', 'z', 'flip', 'shape',
     'shadow', 'blink', 'reveal', 'hide',
     'weight', 'width', 'outline',

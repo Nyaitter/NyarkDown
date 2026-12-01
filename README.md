@@ -162,6 +162,50 @@ const html = renderer.renderNyarkDown('**太字** と [color=red]赤い文字[/c
 
 変換できない書き方は、そのままの文で表示されます。`[math]` の外では変換されません。
 
+### 図形
+
+`[draw]…[/draw]` の中は図形として描かれます。中には1行に1つずつ、図形のコマンドを書きます。
+
+```md
+[draw]
+rect 10 10 120 60 fill=#ff9900
+circle 170 40 24
+line 10 100 190 100 ->
+text 70 45 中央の文字
+[/draw]
+```
+
+座標は左上が原点です。キャンバスの大きさは書かれた図形の範囲から決まります。
+
+| コマンド | 書き方 | 内容 |
+| --- | --- | --- |
+| rect | `rect x y 幅 高さ` | 四角形 |
+| circle | `circle x y 半径` | 円 |
+| ellipse | `ellipse x y 横半径 縦半径` | 楕円 |
+| line | `line x1 y1 x2 y2` | 直線 |
+| polyline | `polyline x1 y1 x2 y2 …` | 折れ線 |
+| polygon | `polygon x1 y1 x2 y2 …` | 多角形 |
+| path | `path M x y L x y …` | パス。M、L、C、Q、A、Z などのパス記法 |
+| text | `text x y 文字列` | 文字。行の残りがそのまま文字列になります |
+
+各コマンドの後には属性を続けて書けます。
+
+| 属性 | 書き方 | 内容 |
+| --- | --- | --- |
+| fill | `fill=色` | 塗りの色 |
+| stroke | `stroke=色` | 線の色 |
+| w | `w=数値` | 線の太さ |
+| dash | `dash=4,2` | 破線 |
+| opacity | `opacity=数値` | 透明度。0 から 1 |
+| rotate | `rotate=数値` | 回転。単位は度 |
+| scale | `scale=数値` | 拡大縮小。1 が標準の相対指定 |
+| size | `size=数値` | text の文字の大きさ |
+| 矢印 | `->` `<-` `<->` | 線の先端に矢印を付ける |
+
+塗りと線の色には `fill=grad:色1:色2` の形で2色のグラデーションも書けます。色の書き方は装飾の色と同じです。
+
+読み取れない行は飛ばされます。有効な図形が1つも無い場合は、そのままの文で表示されます。
+
 ## アニメーション
 
 アニメーションは、動かす対象を object で定義し、animate で動きを書きます。
@@ -258,6 +302,7 @@ const problems = renderer.validateNyarkDown('[color=notacolor]x[/color]');
 | unclosed-object | object が閉じられていない |
 | unclosed-animate | animate が閉じられていない |
 | unclosed-math | math が閉じられていない |
+| unclosed-draw | draw が閉じられていない |
 | object-limit | object の定義が上限を超えた |
 | animate-limit | animate が上限を超えた |
 | invalid-obj-id | object の名前が無効 |

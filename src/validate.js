@@ -182,6 +182,22 @@ export function validateNyarkDownSource(source) {
         if (!found) report(match.index, 'unclosed-math');
     }
 
+    const drawOpenPattern = /\[([a-z]{1,8})\]/g;
+    while ((match = drawOpenPattern.exec(text)) !== null) {
+        if (resolveBracketTagName(match[1]) !== 'draw') continue;
+        if (isEscapedDecorationStart(text, match.index)) continue;
+        const innerStart = match.index + match[0].length;
+        const closePattern = /\[\/([a-z]{0,8})\]/g;
+        closePattern.lastIndex = innerStart;
+        let found = null;
+        let candidate;
+        while ((candidate = closePattern.exec(text)) !== null) {
+            if (candidate.index - innerStart > 8000) break;
+            if (isBracketCloseTagFor(candidate[1], 'draw')) { found = candidate; break; }
+        }
+        if (!found) report(match.index, 'unclosed-draw');
+    }
+
     diagnostics.sort((a, b) => a.index - b.index);
     return diagnostics;
 }
