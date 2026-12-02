@@ -781,6 +781,7 @@ function renderLimitedMarkdown(
  * - resolveUserByHandleId(handleId, userCache): HandleIDからのユーザー取得
  * - getEmojiSetting(): 絵文字設定の取得
  * - getCustomEmojiSet(): カスタム絵文字IDの集合の取得
+ * - getCustomEmojiFormats(): カスタム絵文字の画像の拡張子をIDごとに返すMapの取得。省略した絵文字は svg
  * - customEmojiBaseUrl: カスタム絵文字の画像URLの基底
  * - spoilerLabel / copyLabel: 表示文言。関数を渡すと描画のたびに取得する
  * - alertLabels: アラート記法の見出し文言。{ note, tip, important, warning, caution } の
@@ -791,6 +792,7 @@ export function createNyarkDownRenderer(config = {}) {
     const resolveUserById = typeof config.resolveUserById === 'function' ? config.resolveUserById : null;
     const resolveUserByHandleId = typeof config.resolveUserByHandleId === 'function' ? config.resolveUserByHandleId : null;
     const getCustomEmojiSet = typeof config.getCustomEmojiSet === 'function' ? config.getCustomEmojiSet : null;
+    const getCustomEmojiFormats = typeof config.getCustomEmojiFormats === 'function' ? config.getCustomEmojiFormats : null;
     const customEmojiBaseUrl = typeof config.customEmojiBaseUrl === 'string' ? config.customEmojiBaseUrl : '';
     let footnoteRenderSeq = 0;
 
@@ -832,6 +834,7 @@ export function createNyarkDownRenderer(config = {}) {
 
         const replaceCustomEmoji = (value) => replaceCustomEmojis(value, {
             customEmojiSet: getCustomEmojiSet ? getCustomEmojiSet() : null,
+            customEmojiFormats: getCustomEmojiFormats ? getCustomEmojiFormats() : null,
             baseUrl: customEmojiBaseUrl,
             editorSyntax,
         });

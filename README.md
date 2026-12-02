@@ -26,6 +26,7 @@ const renderer = createNyarkDownRenderer({
     resolveUserByHandleId: (handleId, userCache) => users.getByHandleId(handleId),
     getEmojiSetting: () => 'twemoji',
     getCustomEmojiSet: () => customEmojiSet,
+    getCustomEmojiFormats: () => customEmojiFormats,
     customEmojiBaseUrl: 'https://example.com/emoji/',
     spoilerLabel: 'ネタバレを表示',
     copyLabel: 'コピー',
@@ -40,6 +41,8 @@ const html = renderer.renderNyarkDown('**太字** と [color=red]赤い文字[/c
 ```
 
 設定はすべて省略できます。省略した項目は既定の動きになります。ユーザー解決を渡さない場合、メンションはリンクになりません。カスタム絵文字の一覧を渡さない場合、カスタム絵文字は変換されません。
+
+カスタム絵文字の画像は、基底URLに絵文字IDと拡張子をつけたURLから読み込まれます。拡張子は既定で svg です。svg 以外の画像を使う絵文字は、getCustomEmojiFormats にIDと拡張子の対応を Map で渡して指定します。
 
 文言とアイコンは、文字列のほかに、呼び出すたびに値を取得する関数でも渡せます。
 

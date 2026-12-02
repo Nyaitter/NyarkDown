@@ -81,6 +81,40 @@ test('x の単位は断片の内容で切り替わる', () => {
     );
 });
 
+test('カスタム絵文字: 形式を指定した絵文字はその拡張子で描画される', () => {
+    const rasterRenderer = createNyarkDownRenderer({
+        getCustomEmojiSet: () => new Set(['neko', 'oishii']),
+        getCustomEmojiFormats: () => new Map([['oishii', 'webp']]),
+        customEmojiBaseUrl: 'https://example.com/emoji/',
+    });
+    assert.equal(
+        rasterRenderer.renderNyarkDown('_oishii_'),
+        '<img src="https://example.com/emoji/oishii.webp" alt="_oishii_" data-emoji-id="oishii" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">',
+    );
+    // 形式を指定しない絵文字は svg のまま
+    assert.equal(
+        rasterRenderer.renderNyarkDown('_neko_'),
+        '<img src="https://example.com/emoji/neko.svg" alt="_neko_" data-emoji-id="neko" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">',
+    );
+    // エディタ表示でも同じ拡張子になる
+    assert.equal(
+        rasterRenderer.renderNyarkDown('_oishii_', { editorSyntax: true }),
+        '<span class="markdown-editor-emoji" data-emoji-id="oishii" contenteditable="false"><img src="https://example.com/emoji/oishii.webp" alt="_oishii_" data-emoji-id="oishii" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji"></span>',
+    );
+});
+
+test('カスタム絵文字: 不正な形式は svg で描画される', () => {
+    const badFormatRenderer = createNyarkDownRenderer({
+        getCustomEmojiSet: () => new Set(['oishii']),
+        getCustomEmojiFormats: () => new Map([['oishii', 'we bp!']]),
+        customEmojiBaseUrl: 'https://example.com/emoji/',
+    });
+    assert.equal(
+        badFormatRenderer.renderNyarkDown('_oishii_'),
+        '<img src="https://example.com/emoji/oishii.svg" alt="_oishii_" data-emoji-id="oishii" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">',
+    );
+});
+
 test('allowAnimations は受け取るだけで出力に影響しない', () => {
     const source = '[color=red]**x**[/color]';
     const options = { allowMarkdown: true, allowContentDecorations: true };

@@ -31,13 +31,18 @@ export function convertEmoji(str, setting = 'twemoji') {
     }
 }
 
-export function createCustomEmojiMarkup(emojiId, { baseUrl = '', editorSyntax = false } = {}) {
-    const image = `<img src="${baseUrl}${encodeURIComponent(emojiId)}.svg" alt="_${emojiId}_" data-emoji-id="${emojiId}" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">`;
+function normalizeEmojiFormat(format) {
+    const value = typeof format === 'string' ? format.toLowerCase() : '';
+    return /^[a-z0-9]{1,10}$/.test(value) ? value : 'svg';
+}
+
+export function createCustomEmojiMarkup(emojiId, { baseUrl = '', editorSyntax = false, format = 'svg' } = {}) {
+    const image = `<img src="${baseUrl}${encodeURIComponent(emojiId)}.${normalizeEmojiFormat(format)}" alt="_${emojiId}_" data-emoji-id="${emojiId}" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">`;
     if (!editorSyntax) return image;
     return `<span class="markdown-editor-emoji" data-emoji-id="${emojiId}" contenteditable="false">${image}</span>`;
 }
 
-export function replaceCustomEmojis(value, { customEmojiSet, baseUrl = '', editorSyntax = false } = {}) {
+export function replaceCustomEmojis(value, { customEmojiSet, customEmojiFormats, baseUrl = '', editorSyntax = false } = {}) {
     if (!customEmojiSet || customEmojiSet.size === 0) return value;
     if (!value.includes('_')) return value;
     let output = '';
@@ -68,7 +73,8 @@ export function replaceCustomEmojis(value, { customEmojiSet, baseUrl = '', edito
         }
 
         if (matchedId !== null) {
-            output += createCustomEmojiMarkup(matchedId, { baseUrl, editorSyntax });
+            const format = customEmojiFormats instanceof Map ? customEmojiFormats.get(matchedId) : undefined;
+            output += createCustomEmojiMarkup(matchedId, { baseUrl, editorSyntax, format });
             cursor = matchedEnd + 1;
             continue;
         }
