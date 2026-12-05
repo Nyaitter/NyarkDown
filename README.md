@@ -320,7 +320,17 @@ import { countEffectiveCharacters } from 'nyarkdown';
 const count = countEffectiveCharacters('[color=red]赤い文字[/color]');
 ```
 
-本文の有効文字数を返します。括弧の装飾コードは、コード分の合計文字数の 1/3 を切り上げて数えます。Markdown の記号、リンクの URL、アタッチメント参照、脚注のラベル、ルビの読み、tip の文は数えず、表示される中身のテキストを数えます。コードブロックとインラインコードの中身は数えます。
+本文の有効文字数を返します。括弧の装飾コードは、コード分の合計文字数の 1/3 を切り上げて数えます。省略形で書かれたコードは正式名で書いた場合の長さで数えます。Markdown の記号、リンクの URL、アタッチメント参照、脚注のラベル、ルビの読み、tip の文は数えず、表示される中身のテキストを数えます。コードブロックとインラインコードの中身は数えます。
+
+## expandAbbreviatedTags
+
+```js
+import { expandAbbreviatedTags } from 'nyarkdown';
+
+const expanded = expandAbbreviatedTags('[col=red]赤い文字[/col]');
+```
+
+省略形で書かれたコードの名前を正式名へ書き直した本文を返します。解決できない省略形はそのまま残ります。書き直しても描画結果は変わりません。
 
 ## ユーティリティ
 

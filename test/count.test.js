@@ -17,7 +17,8 @@ test('プレーンなテキストはそのまま数える', () => {
 
 test('装飾コードは 1/3 だけ数え、中身は全て数える', () => {
     assert.equal(count('[color=red]あ[/color]'), 8);
-    assert.equal(count('[col=red]あ[/]'), 5);
+    assert.equal(count('[col=red]あ[/]'), 6);
+    assert.equal(count('[col=red]あ[/col]'), 8);
     assert.equal(count('[size=2]あいう[/size]え'), 9);
     assert.equal(count('[grad=red blue]あ[/grad]'), 9);
     assert.equal(count('[highlight=yellow]あ[/highlight]'), 11);
@@ -30,6 +31,14 @@ test('装飾コードは合計文字数の 1/3 を切り上げて数える', () 
     assert.equal(count('[x=1]あ[/x]'), 4);
     assert.equal(count('あ[color=red]い[/color]う[size=2]え[/size]'), 16);
     assert.equal(count('[color=red]あ[/color]\n\n[size=2]い[/size]'), 14);
+});
+
+test('省略形は正式名で書いた場合と同じ文字数になる', () => {
+    assert.equal(count('[si=2]あ[/si]'), count('[size=2]あ[/size]'));
+    assert.equal(count('[col=red][b]あ[/b][/col]'), count('[color=red][b]あ[/b][/color]'));
+    assert.equal(count('[att=abc]'), count('[attach=abc]'));
+    assert.equal(count('[mat]x+1[/mat]'), count('[math]x+1[/math]'));
+    assert.equal(count('[obj=a]中身[/obj]'), count('[object=a]中身[/object]'));
 });
 
 test('解決できない装飾コードはテキストとして数える', () => {

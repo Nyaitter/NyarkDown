@@ -46,6 +46,7 @@ function splitTableCells(line) {
 // NyarkDown ソースの有効文字数を数える。記法の記号は数えず、
 // 表示される中身のテキストを String.length で数える。
 // 括弧の装飾コードは、コード分の合計文字数の 1/3（切り上げ）を数える。
+// 省略形の名前は正式名の長さで数える。
 export function countEffectiveCharacters(input) {
     const normalized = decodeHtmlEntities(String(input ?? '')).replace(/\r\n?/g, '\n');
 
@@ -99,16 +100,21 @@ export function countEffectiveCharacters(input) {
         while ((match = pattern.exec(run)) !== null) {
             count += countPlainRun(run.slice(previousIndex, match.index));
             let valid = false;
+            let codeLength = match[0].length;
             if (match[0].startsWith('[/')) {
                 const resetName = match[1] ? resolveDecorationName(match[1]) : 'all';
                 valid = Boolean(resetName);
+                if (valid && match[1]) codeLength += resetName.length - match[1].length;
             } else {
                 const name = match[2] ? resolveDirectiveName(match[2], match[3] !== undefined) : null;
                 const parsedValue = name ? parseDecorationValue(name, match[3]) : null;
                 valid = Boolean(name && parsedValue !== null && directiveCount < 24);
-                if (valid) directiveCount += 1;
+                if (valid) {
+                    directiveCount += 1;
+                    codeLength += name.length - match[2].length;
+                }
             }
-            if (valid) decorationCodeLength += match[0].length;
+            if (valid) decorationCodeLength += codeLength;
             else count += countPlainRun(match[0]);
             previousIndex = pattern.lastIndex;
         }
