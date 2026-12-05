@@ -115,6 +115,32 @@ test('カスタム絵文字: 不正な形式は svg で描画される', () => {
     );
 });
 
+test('カスタム絵文字: 並べて書ける', () => {
+    const sequenceRenderer = createNyarkDownRenderer({
+        getCustomEmojiSet: () => new Set(['a', 'b', 'c', 'my_emoji', 'neko']),
+        customEmojiBaseUrl: 'https://example.com/emoji/',
+    });
+    const img = (id) => `<img src="https://example.com/emoji/${id}.svg" alt="_${id}_" data-emoji-id="${id}" style="height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;" class="nyaitter-emoji">`;
+    const render = (source) => sequenceRenderer.renderNyarkDown(source, { allowMarkdown: true });
+    assert.equal(render('_a__b_'), `<p>${img('a')}${img('b')}</p>`);
+    assert.equal(render('_a__b__c_'), `<p>${img('a')}${img('b')}${img('c')}</p>`);
+    // ID 自体にアンダースコアを含む絵文字の並び
+    assert.equal(render('_my_emoji__my_emoji_'), `<p>${img('my_emoji')}${img('my_emoji')}</p>`);
+    // 文章に隣接した並び
+    assert.equal(render('あ_neko__neko_い'), `<p>あ${img('neko')}${img('neko')}い</p>`);
+});
+
+test('アンダースコアの並びは太字にならない', () => {
+    assert.equal(
+        renderer.renderNyarkDown('__太字__', { allowMarkdown: true }),
+        '<p>__太字__</p>',
+    );
+    assert.equal(
+        renderer.renderNyarkDown('**太字**', { allowMarkdown: true }),
+        '<p><strong>太字</strong></p>',
+    );
+});
+
 test('allowAnimations は受け取るだけで出力に影響しない', () => {
     const source = '[color=red]**x**[/color]';
     const options = { allowMarkdown: true, allowContentDecorations: true };

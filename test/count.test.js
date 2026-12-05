@@ -4,6 +4,11 @@ import { countEffectiveCharacters } from '../src/index.js';
 
 const count = (source) => countEffectiveCharacters(source);
 
+test('アンダースコアは装飾記号として数えない', () => {
+    assert.equal(count('__太字__'), 6);
+    assert.equal(count('**太字**'), 2);
+});
+
 test('プレーンなテキストはそのまま数える', () => {
     assert.equal(count('こんにちは'), 5);
     assert.equal(count(''), 0);

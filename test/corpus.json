@@ -464,12 +464,12 @@
    "expected": "<p><strong>太字</strong></p>"
   },
   {
-   "name": "md: 太字アンダースコア",
+   "name": "md: アンダースコアは太字にならない",
    "source": "__太字__",
    "options": {
     "allowMarkdown": true
    },
-   "expected": "<p><strong>太字</strong></p>"
+   "expected": "<p>__太字__</p>"
   },
   {
    "name": "md: 斜体",
@@ -728,6 +728,22 @@
     "allowMarkdown": true
    },
    "expected": "<p><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"> と <img src=\"http://localhost:3000/emoji/heart-neko.svg\" alt=\"_heart-neko_\" data-emoji-id=\"heart-neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"></p>"
+  },
+  {
+   "name": "md: カスタム絵文字を並べる",
+   "source": "_neko__neko_",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"></p>"
+  },
+  {
+   "name": "md: カスタム絵文字を3つ並べる",
+   "source": "_neko__nuko__neko_",
+   "options": {
+    "allowMarkdown": true
+   },
+   "expected": "<p><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"><img src=\"http://localhost:3000/emoji/nuko.svg\" alt=\"_nuko_\" data-emoji-id=\"nuko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"><img src=\"http://localhost:3000/emoji/neko.svg\" alt=\"_neko_\" data-emoji-id=\"neko\" style=\"height: 1.2em; vertical-align: -0.2em; margin: 0 0.05em;\" class=\"nyaitter-emoji\"></p>"
   },
   {
    "name": "md: attach 同一行は分割",

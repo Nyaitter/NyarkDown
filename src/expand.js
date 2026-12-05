@@ -17,7 +17,6 @@ import { renderDrawSvg, matchDrawSpanAt } from './draw.js';
 
 const INLINE_CONTENT_LIMITS = {
     '**': 500,
-    __: 500,
     '*': 500,
     '~~': 500,
     '==': 500,
@@ -56,7 +55,7 @@ function preprocessEscapes(text) {
     while (text.includes(prefix)) prefix += '\uE000';
     const escaped = [];
     const processed = text.replace(
-        /^```[^`\r\n]*\r?\n[\s\S]*?^```\s*$|`[^`\r\n]{1,500}`|\\(\*\*|__|~~|\|\||==|\+\+)|\\([\\`*_[\]{}()#+\-.!~^=|>\/])/gm,
+        /^```[^`\r\n]*\r?\n[\s\S]*?^```\s*$|`[^`\r\n]{1,500}`|\\(\*\*|~~|\|\||==|\+\+)|\\([\\`*_[\]{}()#+\-.!~^=|>\/])/gm,
         (match, pair, character) => {
             if (pair === undefined && character === undefined) return match;
             const token = `${prefix}${escaped.length}\uE001`;
@@ -296,7 +295,7 @@ function walkInline(source, restore, footnoteLabels) {
                 index += 1;
                 continue;
             }
-            const marker = ['**', '__', '~~', '==', '++', '||', '*', '^', '~'].find(
+            const marker = ['**', '~~', '==', '++', '||', '*', '^', '~'].find(
                 (candidate) => source.startsWith(candidate, index),
             );
             if (!marker) {
