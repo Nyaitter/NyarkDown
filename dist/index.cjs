@@ -3320,6 +3320,7 @@ var INLINE_CONTENT_LIMITS2 = {
 var FOOTNOTE_LABEL_PATTERN2 = /^[A-Za-z0-9_-]{1,32}$/;
 var ALERT_MARKER_PATTERN2 = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/i;
 var OBJ_ID_PATTERN2 = /^[A-Za-z0-9_-]{1,32}$/;
+var PARSE_STEP_LIMIT_EXCEEDED2 = Symbol("parseStepLimitExceeded");
 function isTableDelimiter2(line) {
   if (!line.includes("|")) return false;
   const cells = line.trim().replace(/^\||\|$/g, "").split("|");
@@ -3414,6 +3415,8 @@ function countEffectiveCharacters(input) {
   }
   const countInline = (inlineSource) => {
     const length = inlineSource.length;
+    const stepLimit = 1e3 + Math.min(length * 50, 5e4);
+    let stepCount = 0;
     const findObjectClose = (from) => {
       const pattern = /\[\/([a-z]{0,8})\]/g;
       pattern.lastIndex = from;
@@ -3450,6 +3453,8 @@ function countEffectiveCharacters(input) {
         if (end > textStart) count += countTextRun(inlineSource.slice(textStart, end));
       };
       while (index < length) {
+        stepCount += 1;
+        if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED2;
         if (stopMarker && inlineSource.startsWith(stopMarker, index)) {
           flushText(index);
           return { count, next: index + stopMarker.length, closed: true };
@@ -3632,7 +3637,14 @@ function countEffectiveCharacters(input) {
       flushText(index);
       return { count, next: index, closed: false };
     };
-    return parseSequence(0, null, length).count;
+    const savedDecorationCodeLength = decorationCodeLength;
+    try {
+      return parseSequence(0, null, length).count;
+    } catch (error) {
+      if (error !== PARSE_STEP_LIMIT_EXCEEDED2) throw error;
+      decorationCodeLength = savedDecorationCodeLength;
+      return countTextRun(inlineSource);
+    }
   };
   const findUnclosedDrawStart = (text) => {
     const openPattern = /\[([a-z]{1,8})\]/g;
@@ -3781,6 +3793,7 @@ var INLINE_CONTENT_LIMITS3 = {
 var FOOTNOTE_LABEL_PATTERN3 = /^[A-Za-z0-9_-]{1,32}$/;
 var OBJ_ID_PATTERN3 = /^[A-Za-z0-9_-]{1,32}$/;
 var ANIMATION_LIMITS = { definitions: 50, animates: 100, codesPerAnimate: 24 };
+var PARSE_STEP_LIMIT_EXCEEDED3 = Symbol("parseStepLimitExceeded");
 function expandTagName(tagText, writtenName, fullName) {
   if (!writtenName || writtenName === fullName) return tagText;
   const offset = tagText.startsWith("[/") ? 2 : 1;
@@ -3836,6 +3849,8 @@ function rewritePlainPair(text) {
 }
 function walkInline(source, restore, footnoteLabels) {
   const length = source.length;
+  const stepLimit = 1e3 + Math.min(length * 50, 5e4);
+  let stepCount = 0;
   const rewriteTextRun = (run) => {
     let output = "";
     let previousIndex = 0;
@@ -3885,6 +3900,8 @@ function walkInline(source, restore, footnoteLabels) {
       if (end > textStart) output += rewriteTextRun(source.slice(textStart, end));
     };
     while (index < length) {
+      stepCount += 1;
+      if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED3;
       if (stopMarker && source.startsWith(stopMarker, index)) {
         flushText(index);
         return { output, next: index + stopMarker.length, closed: true };
@@ -4035,7 +4052,12 @@ function walkInline(source, restore, footnoteLabels) {
     flushText(index);
     return { output, next: index, closed: false };
   };
-  return parseSequence(0, null, length).output;
+  try {
+    return parseSequence(0, null, length).output;
+  } catch (error) {
+    if (error !== PARSE_STEP_LIMIT_EXCEEDED3) throw error;
+    return source;
+  }
 }
 function rewriteInlineText(rawText) {
   const { processed, restore } = preprocessEscapes(rawText);
