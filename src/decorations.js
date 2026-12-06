@@ -64,6 +64,10 @@ function clamp01(number) {
     return Math.min(1, Math.max(0, number));
 }
 
+function clampRange(number, min, max) {
+    return Math.min(max, Math.max(min, number));
+}
+
 export function parseDecorationValue(name, rawValue) {
     if (VALUELESS_DECORATION_NAMES.includes(name)) return true;
     const value = String(rawValue || '').trim().toLowerCase();
@@ -87,7 +91,7 @@ export function parseDecorationValue(name, rawValue) {
             if (parts.length !== 2) return null;
             const width = parseNumberValue(parts[0]);
             const color = parseColorValue(parts[1]);
-            return width !== null && color ? { width, color } : null;
+            return width !== null && color ? { width: clampRange(width, 0, 10), color } : null;
         }
         case 'origin':
             return ORIGIN_VALUES.has(value) ? value : null;
@@ -102,7 +106,7 @@ export function parseDecorationValue(name, rawValue) {
         case 'z': {
             if (!/^-?\d+$/.test(value)) return null;
             const number = Number(value);
-            return Number.isFinite(number) ? number : null;
+            return Number.isFinite(number) ? clampRange(number, -100, 100) : null;
         }
         case 'opacity':
         case 'reveal': {
@@ -111,15 +115,45 @@ export function parseDecorationValue(name, rawValue) {
         }
         case 'scale': {
             const number = parseNumberValue(value);
-            return number === null || number <= 0 ? null : number;
+            return number === null || number <= 0 ? null : Math.min(number, 5);
         }
         case 'blur': {
             const number = parseNumberValue(value);
-            return number === null || number < 0 ? null : number;
+            return number === null || number < 0 ? null : Math.min(number, 30);
         }
         case 'blink': {
             const number = parseNumberValue(value);
-            return number === null || number <= 0 ? null : number;
+            return number === null || number <= 0 ? null : Math.max(number, 0.5);
+        }
+        // 表示が壊れない範囲に収める。値の有効・無効は変えない。
+        case 'size': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, 0, 10);
+        }
+        case 'x':
+        case 'y': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, -30, 30);
+        }
+        case 'width': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, -5, 5);
+        }
+        case 'spacing': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, -0.5, 2);
+        }
+        case 'weight': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, 0.1, 2.5);
+        }
+        case 'leading': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, 0, 4);
+        }
+        case 'indent': {
+            const number = parseNumberValue(value);
+            return number === null ? null : clampRange(number, -5, 20);
         }
         default:
             return parseNumberValue(value);

@@ -61,6 +61,8 @@ const INLINE_CONTENT_LIMITS = {
     '~': 200,
 };
 
+const PARSE_STEP_LIMIT_EXCEEDED = Symbol('parseStepLimitExceeded');
+
 // 描画済み HTML を、文字と要素を単位として数えられる形に分ける。
 // reveal の表示割合に使う。
 function splitRenderedUnits(html) {
@@ -119,6 +121,11 @@ function renderInlineMarkdown(
 ) {
     const length = source.length;
 
+    // 対にならない記号が多い入力では、閉じ記号を探す読み直しが際限なく
+    // 増える。作業量が上限を超えたら記号を解釈せずテキストとして描く。
+    const stepLimit = 1000 + Math.min(length * 50, 50000);
+    let stepCount = 0;
+
     const renderPaired = (marker, inner) => {
         switch (marker) {
             case '**':
@@ -152,6 +159,8 @@ function renderInlineMarkdown(
             if (end > textStart) output += renderText(source.slice(textStart, end));
         };
         while (index < length) {
+            stepCount += 1;
+            if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED;
             if (stopMarker && source.startsWith(stopMarker, index)) {
                 flushText(index);
                 return { output, next: index + stopMarker.length, closed: true };
@@ -334,7 +343,12 @@ function renderInlineMarkdown(
         return { output, next: index, closed: false };
     };
 
-    return parseSequence(0, null, length).output;
+    try {
+        return parseSequence(0, null, length).output;
+    } catch (error) {
+        if (error !== PARSE_STEP_LIMIT_EXCEEDED) throw error;
+        return renderText(source);
+    }
 }
 
 function parseTableAlignments(delimiterLine) {

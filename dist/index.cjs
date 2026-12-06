@@ -353,6 +353,9 @@ function parseNumberValue(rawValue) {
 function clamp01(number) {
   return Math.min(1, Math.max(0, number));
 }
+function clampRange(number, min, max) {
+  return Math.min(max, Math.max(min, number));
+}
 function parseDecorationValue(name, rawValue) {
   if (VALUELESS_DECORATION_NAMES.includes(name)) return true;
   const value = String(rawValue || "").trim().toLowerCase();
@@ -376,7 +379,7 @@ function parseDecorationValue(name, rawValue) {
       if (parts.length !== 2) return null;
       const width = parseNumberValue(parts[0]);
       const color = parseColorValue(parts[1]);
-      return width !== null && color ? { width, color } : null;
+      return width !== null && color ? { width: clampRange(width, 0, 10), color } : null;
     }
     case "origin":
       return ORIGIN_VALUES.has(value) ? value : null;
@@ -391,7 +394,7 @@ function parseDecorationValue(name, rawValue) {
     case "z": {
       if (!/^-?\d+$/.test(value)) return null;
       const number = Number(value);
-      return Number.isFinite(number) ? number : null;
+      return Number.isFinite(number) ? clampRange(number, -100, 100) : null;
     }
     case "opacity":
     case "reveal": {
@@ -400,15 +403,45 @@ function parseDecorationValue(name, rawValue) {
     }
     case "scale": {
       const number = parseNumberValue(value);
-      return number === null || number <= 0 ? null : number;
+      return number === null || number <= 0 ? null : Math.min(number, 5);
     }
     case "blur": {
       const number = parseNumberValue(value);
-      return number === null || number < 0 ? null : number;
+      return number === null || number < 0 ? null : Math.min(number, 30);
     }
     case "blink": {
       const number = parseNumberValue(value);
-      return number === null || number <= 0 ? null : number;
+      return number === null || number <= 0 ? null : Math.max(number, 0.5);
+    }
+    // 表示が壊れない範囲に収める。値の有効・無効は変えない。
+    case "size": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, 0, 10);
+    }
+    case "x":
+    case "y": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, -30, 30);
+    }
+    case "width": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, -5, 5);
+    }
+    case "spacing": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, -0.5, 2);
+    }
+    case "weight": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, 0.1, 2.5);
+    }
+    case "leading": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, 0, 4);
+    }
+    case "indent": {
+      const number = parseNumberValue(value);
+      return number === null ? null : clampRange(number, -5, 20);
     }
     default:
       return parseNumberValue(value);
@@ -1948,6 +1981,7 @@ var INLINE_CONTENT_LIMITS = {
   "^": 200,
   "~": 200
 };
+var PARSE_STEP_LIMIT_EXCEEDED = Symbol("parseStepLimitExceeded");
 function splitRenderedUnits(html) {
   const units = [];
   let index = 0;
@@ -1997,6 +2031,8 @@ function applyRevealToHtml(html, fraction) {
 }
 function renderInlineMarkdown(source, { renderText, renderLinkLabel, sanitizeUrl, renderSyntax = () => "", renderAttachment = null, renderMathSpan = null, renderDrawSpan = null, renderFootnoteRef = null, spoilerLabel = "" }) {
   const length = source.length;
+  const stepLimit = 1e3 + Math.min(length * 50, 5e4);
+  let stepCount = 0;
   const renderPaired = (marker, inner) => {
     switch (marker) {
       case "**":
@@ -2027,6 +2063,8 @@ function renderInlineMarkdown(source, { renderText, renderLinkLabel, sanitizeUrl
       if (end > textStart) output += renderText(source.slice(textStart, end));
     };
     while (index < length) {
+      stepCount += 1;
+      if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED;
       if (stopMarker && source.startsWith(stopMarker, index)) {
         flushText(index);
         return { output, next: index + stopMarker.length, closed: true };
@@ -2192,7 +2230,12 @@ function renderInlineMarkdown(source, { renderText, renderLinkLabel, sanitizeUrl
     flushText(index);
     return { output, next: index, closed: false };
   };
-  return parseSequence(0, null, length).output;
+  try {
+    return parseSequence(0, null, length).output;
+  } catch (error) {
+    if (error !== PARSE_STEP_LIMIT_EXCEEDED) throw error;
+    return renderText(source);
+  }
 }
 function parseTableAlignments(delimiterLine) {
   const cells = delimiterLine.trim().replace(/^\||\|$/g, "").split("|");
