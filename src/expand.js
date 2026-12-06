@@ -30,6 +30,8 @@ const FOOTNOTE_LABEL_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const OBJ_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const ANIMATION_LIMITS = { definitions: 50, animates: 100, codesPerAnimate: 24 };
 
+const PARSE_STEP_LIMIT_EXCEEDED = Symbol('parseStepLimitExceeded');
+
 // タグの文字列の中の名前の部分だけを正式名へ差し替える。
 function expandTagName(tagText, writtenName, fullName) {
     if (!writtenName || writtenName === fullName) return tagText;
@@ -101,6 +103,10 @@ function rewritePlainPair(text) {
 function walkInline(source, restore, footnoteLabels) {
     const length = source.length;
 
+    // レンダラーと同じ作業量の上限。超えたら広げずにそのまま返す。
+    const stepLimit = 1000 + Math.min(length * 50, 50000);
+    let stepCount = 0;
+
     const rewriteTextRun = (run) => {
         let output = '';
         let previousIndex = 0;
@@ -157,6 +163,8 @@ function walkInline(source, restore, footnoteLabels) {
             if (end > textStart) output += rewriteTextRun(source.slice(textStart, end));
         };
         while (index < length) {
+            stepCount += 1;
+            if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED;
             if (stopMarker && source.startsWith(stopMarker, index)) {
                 flushText(index);
                 return { output, next: index + stopMarker.length, closed: true };
@@ -321,7 +329,12 @@ function walkInline(source, restore, footnoteLabels) {
         return { output, next: index, closed: false };
     };
 
-    return parseSequence(0, null, length).output;
+    try {
+        return parseSequence(0, null, length).output;
+    } catch (error) {
+        if (error !== PARSE_STEP_LIMIT_EXCEEDED) throw error;
+        return source;
+    }
 }
 
 // 独立したインライン文脈（object の中身など）を広げる。

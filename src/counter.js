@@ -31,6 +31,8 @@ const FOOTNOTE_LABEL_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const ALERT_MARKER_PATTERN = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/i;
 const OBJ_ID_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 
+const PARSE_STEP_LIMIT_EXCEEDED = Symbol('parseStepLimitExceeded');
+
 function isTableDelimiter(line) {
     if (!line.includes('|')) return false;
     const cells = line.trim().replace(/^\||\|$/g, '').split('|');
@@ -142,6 +144,10 @@ export function countEffectiveCharacters(input) {
     const countInline = (inlineSource) => {
         const length = inlineSource.length;
 
+        // レンダラーと同じ作業量の上限。超えたら記号を解釈せず数える。
+        const stepLimit = 1000 + Math.min(length * 50, 50000);
+        let stepCount = 0;
+
         const findObjectClose = (from) => {
             const pattern = /\[\/([a-z]{0,8})\]/g;
             pattern.lastIndex = from;
@@ -179,6 +185,8 @@ export function countEffectiveCharacters(input) {
                 if (end > textStart) count += countTextRun(inlineSource.slice(textStart, end));
             };
             while (index < length) {
+                stepCount += 1;
+                if (stepCount > stepLimit) throw PARSE_STEP_LIMIT_EXCEEDED;
                 if (stopMarker && inlineSource.startsWith(stopMarker, index)) {
                     flushText(index);
                     return { count, next: index + stopMarker.length, closed: true };
@@ -373,7 +381,14 @@ export function countEffectiveCharacters(input) {
             return { count, next: index, closed: false };
         };
 
-        return parseSequence(0, null, length).count;
+        const savedDecorationCodeLength = decorationCodeLength;
+        try {
+            return parseSequence(0, null, length).count;
+        } catch (error) {
+            if (error !== PARSE_STEP_LIMIT_EXCEEDED) throw error;
+            decorationCodeLength = savedDecorationCodeLength;
+            return countTextRun(inlineSource);
+        }
     };
 
     // 閉じていない [draw] の開始位置。閉じたものは読み飛ばす。無ければ -1。
