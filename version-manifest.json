@@ -1,9 +1,9 @@
 {
   "files": {
-    "dist/index.cjs": "04b3067d98511286804be7beb0a9e0dda3a96ee894e13b95ff890bf9ac568ef4",
-    "dist/index.js": "bf4f3119f32d0387bf31aca675c81b1e3e31a8910675b1826e746261b84bf561",
+    "dist/index.cjs": "b5109a6d52a214824421fafbc310f47e712f8036c40167b3ed787f940a9ab852",
+    "dist/index.js": "235a15b31625b8e2a205788f7f6be5ac0b2a538f29d7373167fc6dc3d3e847ca",
     "dist/nyarkdown.css": "a5a144db9d8c978d573813a4ec9f6f6d390a45e67dddb752fadfbf4fbe3f414a",
-    "dist/nyarkdown.js": "400c1229abab16784de509382da8e87c36822e1c11a5cda2cdb4c2c1585590b3"
+    "dist/nyarkdown.js": "14afd403bb976f7a3ae8705e5bbb9068fac139b3fb63c99e7bece7bf8abc06f6"
   },
   "libraries": {}
 }
