@@ -1,0 +1,4 @@
+{
+  "name": "nyarkdown",
+  "include": ["dist/index.js", "dist/nyarkdown.css"]
+}
