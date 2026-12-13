@@ -14,6 +14,7 @@ import {
 import { getSafeHttpUrl } from './utils.js';
 import { convertMathToMathML, matchMathSpanAt } from './math.js';
 import { renderDrawSvg, matchDrawSpanAt } from './draw.js';
+import { createBracketCloseIndex } from './bracketClose.js';
 
 const INLINE_CONTENT_LIMITS = {
     '**': 500,
@@ -200,7 +201,7 @@ function walkInline(source, restore, footnoteLabels) {
                 continue;
             }
             if (char === '[') {
-                const rest = source.slice(index);
+                const rest = source.slice(index, index + 2300);
                 const footnoteMatch = /^\[\^([A-Za-z0-9_-]{1,32})\]/.exec(rest);
                 if (footnoteMatch && footnoteLabels.has(footnoteMatch[1])) {
                     flushText(index);
@@ -383,34 +384,7 @@ function extractAnimationConstructs(source) {
     let inFence = false;
     const length = source.length;
 
-    const findObjectClose = (from) => {
-        const pattern = /\[\/([a-z]{0,8})\]/g;
-        pattern.lastIndex = from;
-        let candidate;
-        while ((candidate = pattern.exec(source)) !== null) {
-            if (isBracketCloseTagFor(candidate[1], 'object')) {
-                return { index: candidate.index, end: candidate.index + candidate[0].length };
-            }
-        }
-        return null;
-    };
-    const findAnimateClose = (from) => {
-        const pattern = /\[(?:\/([a-z]{0,8})|([a-z]{1,8})(?:=[^\]\r\n]{1,200})?)\]/g;
-        pattern.lastIndex = from;
-        let depth = 1;
-        let candidate;
-        while ((candidate = pattern.exec(source)) !== null) {
-            if (candidate[0].startsWith('[/')) {
-                if (resolveBracketTagName(candidate[1]) === 'animate') {
-                    depth -= 1;
-                    if (depth === 0) return { index: candidate.index, end: candidate.index + candidate[0].length };
-                }
-                continue;
-            }
-            if (candidate[2] && resolveBracketTagName(candidate[2]) === 'animate') depth += 1;
-        }
-        return null;
-    };
+    const { findObjectClose, findAnimateClose } = createBracketCloseIndex(source);
 
     while (index < length) {
         const atLineStart = index === 0 || source[index - 1] === '\n';
@@ -440,7 +414,7 @@ function extractAnimationConstructs(source) {
             index += 1;
             continue;
         }
-        const rest = source.slice(index);
+        const rest = source.slice(index, index + 256);
         const standalone = /^\[([a-z]{1,8})=([^\]\s]{1,40}?)\s*\/\]/.exec(rest);
         if (standalone && resolveBracketTagName(standalone[1]) === 'object' && OBJ_ID_PATTERN.test(standalone[2])) {
             constructs.push({

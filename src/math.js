@@ -5,7 +5,7 @@ import { isEscapedDecorationStart } from './decorations.js';
 // [math] の開始位置にある数式の範囲を返す。数式として扱えない場合は null。
 export function matchMathSpanAt(source, index) {
     if (source[index] !== '[' || isEscapedDecorationStart(source, index)) return null;
-    const open = /^\[([a-z]{1,8})\]/.exec(source.slice(index));
+    const open = /^\[([a-z]{1,8})\]/.exec(source.slice(index, index + 12));
     if (!open || resolveBracketTagName(open[1]) !== 'math') return null;
     const innerStart = index + open[0].length;
     const closePattern = /\[\/([a-z]{0,8})\]/g;

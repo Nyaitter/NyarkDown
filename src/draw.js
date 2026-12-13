@@ -5,7 +5,7 @@ import { isEscapedDecorationStart, parseColorValue, containsWideCharacter } from
 // [draw] の開始位置にある描画の範囲を返す。描画として扱えない場合は null。
 export function matchDrawSpanAt(source, index) {
     if (source[index] !== '[' || isEscapedDecorationStart(source, index)) return null;
-    const open = /^\[([a-z]{1,8})\]/.exec(source.slice(index));
+    const open = /^\[([a-z]{1,8})\]/.exec(source.slice(index, index + 12));
     if (!open || resolveBracketTagName(open[1]) !== 'draw') return null;
     const innerStart = index + open[0].length;
     const closePattern = /\[\/([a-z]{0,8})\]/g;

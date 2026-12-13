@@ -15,6 +15,7 @@ import {
 import { getSafeHttpUrl } from './utils.js';
 import { convertMathToMathML, matchMathSpanAt } from './math.js';
 import { renderDrawSvg, matchDrawSpanAt } from './draw.js';
+import { createBracketCloseIndex } from './bracketClose.js';
 
 const INLINE_CONTENT_LIMITS = {
     '**': 500,
@@ -148,34 +149,7 @@ export function countEffectiveCharacters(input) {
         const stepLimit = 1000 + Math.min(length * 50, 50000);
         let stepCount = 0;
 
-        const findObjectClose = (from) => {
-            const pattern = /\[\/([a-z]{0,8})\]/g;
-            pattern.lastIndex = from;
-            let candidate;
-            while ((candidate = pattern.exec(inlineSource)) !== null) {
-                if (isBracketCloseTagFor(candidate[1], 'object')) {
-                    return { index: candidate.index, end: candidate.index + candidate[0].length };
-                }
-            }
-            return null;
-        };
-        const findAnimateClose = (from) => {
-            const pattern = /\[(?:\/([a-z]{0,8})|([a-z]{1,8})(?:=[^\]\r\n]{1,200})?)\]/g;
-            pattern.lastIndex = from;
-            let depth = 1;
-            let candidate;
-            while ((candidate = pattern.exec(inlineSource)) !== null) {
-                if (candidate[0].startsWith('[/')) {
-                    if (resolveBracketTagName(candidate[1]) === 'animate') {
-                        depth -= 1;
-                        if (depth === 0) return { index: candidate.index, end: candidate.index + candidate[0].length };
-                    }
-                    continue;
-                }
-                if (candidate[2] && resolveBracketTagName(candidate[2]) === 'animate') depth += 1;
-            }
-            return null;
-        };
+        const { findObjectClose, findAnimateClose } = createBracketCloseIndex(inlineSource);
 
         const parseSequence = (start, stopMarker, limit) => {
             let count = 0;
@@ -222,7 +196,7 @@ export function countEffectiveCharacters(input) {
                     continue;
                 }
                 if (char === '[') {
-                    const rest = inlineSource.slice(index);
+                    const rest = inlineSource.slice(index, index + 2300);
                     const footnoteMatch = /^\[\^([A-Za-z0-9_-]{1,32})\]/.exec(rest);
                     if (footnoteMatch && footnoteDefs.has(footnoteMatch[1])) {
                         flushText(index);
