@@ -1,8 +1,9 @@
 {
   "files": {
-    "dist/index.js": "9ab8cc262099e5a44ad7ab207800681515cb1c8e765875e2d6b51f94bc8a9251",
+    "dist/index.cjs": "1d249d4c20f9a58526e18b3623a612c6b40480776174bcdbccd4049d4681380d",
+    "dist/index.js": "55f6b9afec475785b2366b1da5b5cf6cb62a49b9e6a9890272afcfe70d701dbf",
     "dist/nyarkdown.css": "a5a144db9d8c978d573813a4ec9f6f6d390a45e67dddb752fadfbf4fbe3f414a",
-    "nap.json": "1f3eeeb9326185f2b9bab4d66b08b5e2017557db7bba66d5e95515410d5199d0"
+    "nap.json": "967cc0d009174c99a86fc5309c59d690496966bb980fa81a62db417d6c2c10d3"
   },
   "libraries": {}
 }
