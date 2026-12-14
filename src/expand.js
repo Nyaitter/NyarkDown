@@ -566,8 +566,26 @@ export function expandAbbreviatedTags(input) {
     text += source.slice(cursor);
 
     let output = rewriteMainText(text);
-    for (const [token, replacement] of replacements) {
-        output = output.replaceAll(token, replacement);
+    if (replacements.size > 0) {
+        // トークンを1回の走査で置き換える。置換ごとに全体を
+        // 走査すると構文の数に比例して遅くなる。
+        let rebuilt = '';
+        let searchFrom = 0;
+        let tokenStart = output.indexOf(tokenPrefix, searchFrom);
+        while (tokenStart !== -1) {
+            const tokenEnd = output.indexOf('\uE003', tokenStart + tokenPrefix.length);
+            if (tokenEnd === -1) break;
+            const token = output.slice(tokenStart, tokenEnd + 1);
+            const replacement = replacements.get(token);
+            if (replacement === undefined) {
+                searchFrom = tokenStart + tokenPrefix.length;
+            } else {
+                rebuilt += output.slice(searchFrom, tokenStart) + replacement;
+                searchFrom = tokenEnd + 1;
+            }
+            tokenStart = output.indexOf(tokenPrefix, searchFrom);
+        }
+        output = rebuilt + output.slice(searchFrom);
     }
     return output;
 }
